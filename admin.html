@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Pastoral Care & Leadership Dashboard</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -12,78 +12,150 @@
     body { font-family: 'Plus Jakarta Sans', sans-serif; }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col items-center antialiased">
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex">
 
-  <!-- Top Navigation Bar -->
-  <header class="w-full bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
-    <div class="max-w-4xl mx-auto px-4 h-20 flex items-center justify-between">
-      
-      <!-- Brand / CFCC Logo -->
-      <div class="flex items-center">
-        <a href="/" class="flex items-center">
-          <img 
-            src="/logo.png" 
-            alt="CFCC Headquarters Koforidua" 
-            class="h-14 sm:h-16 w-auto object-contain" 
+  <!-- Mobile Sidebar Overlay -->
+  <div id="sidebarBackdrop" onclick="toggleSidebar()" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-40 hidden md:hidden"></div>
+
+  <!-- Left Vertical Sidebar -->
+  <aside id="sidebar" class="fixed md:static inset-y-0 left-0 z-50 w-64 bg-white border-r border-slate-200 flex flex-col justify-between p-4 -translate-x-full md:translate-x-0 transition-transform duration-200 ease-in-out">
+    
+    <div class="flex flex-col gap-6">
+      <!-- Logo Header -->
+      <div class="flex items-center gap-3 px-2 py-1">
+        <img src="/logo.png" alt="CFCC Logo" class="h-10 w-auto object-contain" />
+      </div>
+
+      <!-- Main Navigation Links -->
+      <nav class="flex flex-col gap-1 text-sm font-medium text-slate-600">
+        <a href="/admin" class="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-blue-50 text-blue-600 font-semibold shadow-xs">
+          <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+          </svg>
+          <span>Dashboard</span>
+        </a>
+
+        <a href="/" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 hover:text-slate-900 transition">
+          <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+          </svg>
+          <span>Usher Check-In</span>
+        </a>
+
+        <a href="#directory" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 hover:text-slate-900 transition">
+          <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
+          </svg>
+          <span>Members Directory</span>
+        </a>
+
+        <a href="#followup" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 hover:text-slate-900 transition">
+          <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+          </svg>
+          <span>Pastoral Care</span>
+        </a>
+      </nav>
+    </div>
+
+    <!-- Bottom Account & Utility Navigation -->
+    <div class="flex flex-col gap-1 pt-4 border-t border-slate-200 text-sm font-medium text-slate-600">
+      <a href="/" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 hover:text-slate-900 transition">
+        <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M11 17l-5-5m0 0l5-5m-5 5h12"/>
+        </svg>
+        <span>Back to Portal</span>
+      </a>
+      <div class="px-3 py-2 text-xs text-slate-400 font-medium">
+        CFCC Admin v1.0
+      </div>
+    </div>
+  </aside>
+
+  <!-- Right Main Workspace -->
+  <div class="flex-1 flex flex-col min-w-0">
+    
+    <!-- Top Mobile Header Bar -->
+    <header class="md:hidden w-full bg-white border-b border-slate-200 px-4 h-16 flex items-center justify-between sticky top-0 z-30">
+      <div class="flex items-center gap-3">
+        <button onclick="toggleSidebar()" class="p-2 text-slate-600 hover:bg-slate-100 rounded-lg">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+        </button>
+        <img src="/logo.png" alt="CFCC Logo" class="h-8 w-auto object-contain" />
+      </div>
+      <a href="/" class="text-xs font-bold text-blue-600 bg-blue-50 px-3 py-1.5 rounded-lg">Check-In</a>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 max-w-4xl w-full mx-auto p-4 sm:p-8 flex flex-col gap-6">
+
+      <!-- Greeting & Header -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Pastoral Dashboard</h1>
+          <p class="text-sm text-slate-500 mt-0.5">Live service attendance oversight and member visitation records.</p>
+        </div>
+      </div>
+
+      <!-- KPI Summary Cards -->
+      <div class="grid grid-cols-2 gap-4">
+        <div class="bg-white border border-slate-200 p-5 rounded-2xl shadow-xs">
+          <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Checked In Today</p>
+          <p id="statChecked" class="text-3xl font-black text-emerald-600 mt-1">-</p>
+        </div>
+        <div class="bg-white border border-slate-200 p-5 rounded-2xl shadow-xs">
+          <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Church Members</p>
+          <p id="statMembers" class="text-3xl font-black text-blue-600 mt-1">-</p>
+        </div>
+      </div>
+
+      <!-- Member Directory & Home Visits Section -->
+      <div id="directory" class="bg-white border border-slate-200 p-6 rounded-3xl shadow-xs flex flex-col gap-4">
+        <div>
+          <h2 class="text-base font-extrabold text-slate-900 tracking-tight">Member Directory & Residential Search</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Locate members and residential addresses for home visitation and pastoral follow-up.</p>
+        </div>
+
+        <div class="relative">
+          <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
+            🔍
+          </div>
+          <input
+            type="text"
+            id="adminSearch"
+            placeholder="Search by member name or phone..."
+            class="w-full py-3.5 pl-11 pr-4 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-600 focus:bg-white transition text-sm font-medium"
           />
-        </a>
-      </div>
-
-      <!-- Navigation Links -->
-      <div class="flex items-center gap-2">
-        <a href="/" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition flex items-center gap-1.5">
-          <span>←</span>
-          <span>Check-In</span>
-        </a>
-      </div>
-    </div>
-  </header>
-
-  <!-- Main Container -->
-  <main class="w-full max-w-xl px-4 py-8 flex flex-col gap-6">
-
-    <!-- Top Stats Cards -->
-    <div class="grid grid-cols-2 gap-4">
-      <div class="bg-white border border-slate-200 p-5 rounded-2xl shadow-sm">
-        <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Checked In Today</p>
-        <p id="statChecked" class="text-3xl font-black text-emerald-600 mt-1">-</p>
-      </div>
-      <div class="bg-white border border-slate-200 p-5 rounded-2xl shadow-sm">
-        <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Members</p>
-        <p id="statMembers" class="text-3xl font-black text-blue-600 mt-1">-</p>
-      </div>
-    </div>
-
-    <!-- Search Directory Section -->
-    <div class="bg-white border border-slate-200 p-6 rounded-3xl shadow-sm flex flex-col gap-4">
-      <div>
-        <h2 class="text-base font-extrabold text-slate-900 tracking-tight">Member Directory & Home Visits</h2>
-        <p class="text-xs text-slate-500 mt-0.5">Quickly look up contact info and residential addresses for home visitation.</p>
-      </div>
-
-      <div class="relative">
-        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
-          🔍
         </div>
-        <input
-          type="text"
-          id="adminSearch"
-          placeholder="Search by member name or phone..."
-          class="w-full py-3.5 pl-11 pr-4 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-600 focus:bg-white transition text-sm font-medium"
-        />
-      </div>
 
-      <!-- Results Container -->
-      <div id="adminResults" class="flex flex-col gap-3 max-h-[28rem] overflow-y-auto pt-1">
-        <div class="text-center py-10 bg-slate-50 border border-dashed border-slate-200 rounded-2xl">
-          <p class="text-xs font-medium text-slate-400">Type a name above to view details</p>
+        <!-- Directory Live Feed -->
+        <div id="adminResults" class="flex flex-col gap-3 max-h-[30rem] overflow-y-auto pt-1">
+          <div class="text-center py-10 bg-slate-50 border border-dashed border-slate-200 rounded-2xl">
+            <p class="text-xs font-medium text-slate-400">Type a member name above to pull profile and address</p>
+          </div>
         </div>
       </div>
-    </div>
 
-  </main>
+    </main>
+  </div>
 
   <script>
+    function toggleSidebar() {
+      const sidebar = document.getElementById("sidebar");
+      const backdrop = document.getElementById("sidebarBackdrop");
+      const isClosed = sidebar.classList.contains("-translate-x-full");
+
+      if (isClosed) {
+        sidebar.classList.remove("-translate-x-full");
+        backdrop.classList.remove("hidden");
+      } else {
+        sidebar.classList.add("-translate-x-full");
+        backdrop.classList.add("hidden");
+      }
+    }
+
     let activeServiceId = null;
 
     async function loadStats() {
@@ -111,7 +183,7 @@
       if (q.length < 1) {
         adminResults.innerHTML = `
           <div class="text-center py-10 bg-slate-50 border border-dashed border-slate-200 rounded-2xl">
-            <p class="text-xs font-medium text-slate-400">Type a name above to view details</p>
+            <p class="text-xs font-medium text-slate-400">Type a member name above to pull profile and address</p>
           </div>`;
         return;
       }
