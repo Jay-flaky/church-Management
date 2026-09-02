@@ -3,66 +3,125 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Church Usher Check-In</title>
+  <title>Church Attendance & Check-In Portal</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+  </style>
 </head>
-<body class="bg-slate-900 text-slate-100 min-h-screen p-4 flex flex-col items-center">
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col items-center antialiased">
 
-  <div class="w-full max-w-md flex flex-col gap-4">
-    <!-- Header with Service Name, Counter & Admin Link -->
-    <header class="bg-slate-800 border border-slate-700 rounded-2xl p-4 flex justify-between items-center shadow-md">
-      <div>
-        <p class="text-xs text-indigo-400 font-semibold tracking-wide uppercase">Active Service</p>
-        <h1 id="serviceTitle" class="text-lg font-bold text-white">Loading service...</h1>
-      </div>
+  <!-- Top Navigation Bar -->
+  <header class="w-full bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
+    <div class="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
+      
+      <!-- Church Brand / Logo -->
       <div class="flex items-center gap-3">
-        <div class="text-right">
-          <span class="text-xs text-slate-400">Checked In</span>
-          <div id="counter" class="text-2xl font-black text-emerald-400">0</div>
+        <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center text-white font-black text-lg shadow-md shadow-blue-500/20">
+          ⛪
         </div>
-        <a 
-          href="/admin" 
-          title="Pastoral Dashboard" 
-          class="p-2.5 bg-slate-700/60 hover:bg-slate-700 active:scale-95 border border-slate-600/50 rounded-xl text-slate-300 text-sm font-semibold transition"
-        >
-          ⚙️
+        <div>
+          <span class="font-extrabold text-slate-900 tracking-tight text-base block leading-tight">ChurchPortal</span>
+          <span class="text-[11px] font-medium text-slate-400 block">Attendance & Check-in</span>
+        </div>
+      </div>
+
+      <!-- Center Pill Navigation -->
+      <nav class="hidden md:flex items-center gap-1 bg-slate-100 p-1 rounded-full border border-slate-200 text-xs font-semibold">
+        <a href="/" class="px-4 py-1.5 rounded-full bg-white text-blue-600 shadow-sm">Check-In</a>
+        <a href="/admin" class="px-4 py-1.5 rounded-full text-slate-600 hover:text-slate-900 transition">Dashboard</a>
+      </nav>
+
+      <!-- Right Action -->
+      <div class="flex items-center gap-2">
+        <a href="/admin" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs font-bold rounded-xl shadow-md shadow-blue-500/20 transition flex items-center gap-1.5">
+          <span>⚙️</span>
+          <span>Admin</span>
         </a>
       </div>
-    </header>
+    </div>
+  </header>
 
-    <!-- Search Box -->
-    <div class="relative">
-      <input
-        type="text"
-        id="searchInput"
-        placeholder="Type name or last 4 digits..."
-        autocomplete="off"
-        class="w-full py-4 pl-4 pr-12 text-lg rounded-2xl bg-slate-800 border border-slate-700 text-white placeholder-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 transition shadow-sm"
-      />
-      <button id="clearBtn" class="hidden absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 text-lg">✕</button>
+  <!-- Main Content Container -->
+  <main class="w-full max-w-xl px-4 py-8 flex flex-col items-center gap-6">
+
+    <!-- Status Pill Badge -->
+    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-semibold shadow-xs">
+      <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+      <span id="serviceTitle">Loading Service...</span>
     </div>
 
-    <!-- Live Results Container -->
-    <div id="resultsList" class="flex flex-col gap-2.5">
-      <div class="text-center text-slate-500 text-sm mt-8">Search for a member above to check in</div>
+    <!-- Hero Title & Counter -->
+    <div class="text-center flex flex-col items-center gap-2">
+      <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">
+        Sunday Service <br />
+        <span class="text-blue-600">Attendance Portal</span>
+      </h1>
+      <p class="text-sm text-slate-500 max-w-sm">
+        Quick check-in for registered members and easy registration for first-time visitors.
+      </p>
+
+      <!-- Live Stat Counter Pill -->
+      <div class="mt-2 inline-flex items-center gap-3 px-5 py-2.5 bg-white border border-slate-200 rounded-2xl shadow-sm">
+        <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Checked In</span>
+        <div class="h-4 w-px bg-slate-200"></div>
+        <span id="counter" class="text-2xl font-black text-blue-600">0</span>
+      </div>
     </div>
 
-    <!-- Quick Register Visitor Button -->
-    <button onclick="openModal()" class="mt-4 w-full py-3.5 bg-slate-800/80 hover:bg-slate-800 border border-dashed border-indigo-500/40 text-indigo-300 font-medium rounded-2xl flex items-center justify-center gap-2">
-      <span>+</span> Register New Visitor
-    </button>
-  </div>
+    <!-- Search Section -->
+    <div class="w-full flex flex-col gap-3 mt-2">
+      <div class="relative">
+        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
+          🔍
+        </div>
+        <input
+          type="text"
+          id="searchInput"
+          placeholder="Search member by name or phone..."
+          autocomplete="off"
+          class="w-full py-4 pl-11 pr-12 text-base rounded-2xl bg-white border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10 transition shadow-sm"
+        />
+        <button id="clearBtn" class="hidden absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-lg">✕</button>
+      </div>
 
-  <!-- Quick Register Modal -->
-  <div id="registerModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-    <div class="bg-slate-800 border border-slate-700 w-full max-w-sm rounded-3xl p-6 shadow-2xl flex flex-col gap-4">
-      <h2 class="text-lg font-bold text-white">Quick Visitor Check-in</h2>
-      <input id="newFirst" type="text" placeholder="First Name *" class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-indigo-500" />
-      <input id="newLast" type="text" placeholder="Last Name *" class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-indigo-500" />
-      <input id="newPhone" type="tel" placeholder="Phone Number" class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-indigo-500" />
+      <!-- Quick Action Buttons -->
+      <div class="flex gap-2">
+        <button onclick="openModal()" class="flex-1 py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl shadow-md shadow-blue-500/15 flex items-center justify-center gap-2 transition active:scale-[0.98]">
+          <span>+</span> Register New Visitor
+        </button>
+      </div>
+    </div>
+
+    <!-- Live Results Feed -->
+    <div id="resultsList" class="w-full flex flex-col gap-3">
+      <div class="text-center py-10 bg-white border border-dashed border-slate-200 rounded-2xl">
+        <p class="text-sm font-medium text-slate-400">Search for a member above to check in</p>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Visitor Registration Modal -->
+  <div id="registerModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+    <div class="bg-white border border-slate-200 w-full max-w-sm rounded-3xl p-6 shadow-2xl flex flex-col gap-4">
+      <div>
+        <h2 class="text-lg font-bold text-slate-900">Register New Visitor</h2>
+        <p class="text-xs text-slate-500">Record visitor details for check-in and pastoral follow-up.</p>
+      </div>
+
+      <div class="flex flex-col gap-2.5">
+        <input id="newFirst" type="text" placeholder="First Name *" class="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:border-blue-600 focus:bg-white transition text-sm" />
+        <input id="newLast" type="text" placeholder="Last Name *" class="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:border-blue-600 focus:bg-white transition text-sm" />
+        <input id="newPhone" type="tel" placeholder="Phone Number" class="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:border-blue-600 focus:bg-white transition text-sm" />
+      </div>
+
       <div class="flex gap-2 mt-2">
-        <button onclick="closeModal()" class="flex-1 py-3 bg-slate-700 rounded-xl text-slate-300 font-medium">Cancel</button>
-        <button onclick="submitRegister()" class="flex-1 py-3 bg-indigo-600 text-white rounded-xl font-bold">Save & Check In</button>
+        <button onclick="closeModal()" class="flex-1 py-3 bg-slate-100 hover:bg-slate-200 rounded-xl text-slate-600 font-semibold text-sm transition">Cancel</button>
+        <button onclick="submitRegister()" class="flex-1 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-sm shadow-md shadow-blue-500/20 transition">Save & Check In</button>
       </div>
     </div>
   </div>
@@ -101,7 +160,10 @@
       clearTimeout(debounceTimer);
 
       if (q.length < 1) {
-        resultsList.innerHTML = `<div class="text-center text-slate-500 text-sm mt-8">Search for a member above</div>`;
+        resultsList.innerHTML = `
+          <div class="text-center py-10 bg-white border border-dashed border-slate-200 rounded-2xl">
+            <p class="text-sm font-medium text-slate-400">Search for a member above to check in</p>
+          </div>`;
         return;
       }
 
@@ -111,7 +173,10 @@
     clearBtn.addEventListener("click", () => {
       searchInput.value = "";
       clearBtn.classList.add("hidden");
-      resultsList.innerHTML = `<div class="text-center text-slate-500 text-sm mt-8">Search for a member above</div>`;
+      resultsList.innerHTML = `
+        <div class="text-center py-10 bg-white border border-dashed border-slate-200 rounded-2xl">
+          <p class="text-sm font-medium text-slate-400">Search for a member above to check in</p>
+        </div>`;
       searchInput.focus();
     });
 
@@ -129,23 +194,27 @@
     function renderResults(members) {
       if (members.length === 0) {
         resultsList.innerHTML = `
-          <div class="text-center py-6">
-            <p class="text-slate-400">No members found</p>
-            <p class="text-xs text-slate-500 mt-1">Tap 'Register New Visitor' below</p>
+          <div class="text-center py-8 bg-white border border-slate-200 rounded-2xl p-4">
+            <p class="text-slate-600 font-semibold text-sm">No members found</p>
+            <p class="text-xs text-slate-400 mt-1">Tap 'Register New Visitor' above to add them.</p>
           </div>`;
         return;
       }
 
       resultsList.innerHTML = members.map(m => `
-        <div class="p-4 rounded-2xl bg-slate-800 border ${m.is_checked_in ? 'border-emerald-500/40 bg-emerald-950/20' : 'border-slate-700'} flex items-center justify-between transition active:scale-[0.99]">
+        <div class="p-4 rounded-2xl bg-white border ${m.is_checked_in ? 'border-emerald-200 bg-emerald-50/40' : 'border-slate-200'} shadow-sm flex items-center justify-between transition active:scale-[0.99]">
           <div>
-            <h3 class="font-bold text-base text-white">${m.first_name} ${m.last_name}</h3>
-            <p class="text-xs text-slate-400">${m.phone || 'No phone'} • <span class="text-indigo-300">${m.department || 'General'}</span></p>
+            <h3 class="font-bold text-base text-slate-900">${m.first_name} ${m.last_name}</h3>
+            <p class="text-xs text-slate-500 mt-0.5">${m.phone || 'No phone'} • <span class="text-blue-600 font-medium">${m.department || 'General'}</span></p>
           </div>
           <div>
             ${m.is_checked_in 
-              ? `<span class="px-3 py-1.5 bg-emerald-500/20 text-emerald-300 text-xs font-semibold rounded-xl flex items-center gap-1">✓ In</span>`
-              : `<button onclick="checkIn(${m.id})" class="px-4 py-2 bg-indigo-600 active:bg-indigo-700 text-white text-sm font-bold rounded-xl shadow-sm">Check In</button>`
+              ? `<span class="px-3.5 py-1.5 bg-emerald-100 text-emerald-700 text-xs font-bold rounded-xl flex items-center gap-1.5 border border-emerald-200">
+                   <span>✓</span> Checked In
+                 </span>`
+              : `<button onclick="checkIn(${m.id})" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs font-bold rounded-xl shadow-md shadow-blue-500/15 transition">
+                   Check In
+                 </button>`
             }
           </div>
         </div>
@@ -167,7 +236,7 @@
           refreshCount();
         }
       } catch (err) {
-        alert("Check-in failed. Check connection.");
+        alert("Check-in failed. Please check connection.");
       }
     }
 
