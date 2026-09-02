@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Church Usher Check-In</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen p-4 flex flex-col items-center">
+
+  <div class="w-full max-w-md flex flex-col gap-4">
+    <!-- Header with Service Name & Counter -->
+    <header class="bg-slate-800 border border-slate-700 rounded-2xl p-4 flex justify-between items-center shadow-md">
+      <div>
+        <p class="text-xs text-indigo-400 font-semibold tracking-wide uppercase">Active Service</p>
+        <h1 id="serviceTitle" class="text-lg font-bold text-white">Loading service...</h1>
+      </div>
+      <div class="text-right">
+        <span class="text-xs text-slate-400">Checked In</span>
+        <div id="counter" class="text-2xl font-black text-emerald-400">0</div>
+      </div>
+    </header>
+
+    <!-- Search Box -->
+    <div class="relative">
+      <input
+        type="text"
+        id="searchInput"
+        placeholder="Type name or last 4 digits..."
+        autocomplete="off"
+        class="w-full py-4 pl-4 pr-12 text-lg rounded-2xl bg-slate-800 border border-slate-700 text-white placeholder-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 transition shadow-sm"
+      />
+      <button id="clearBtn" class="hidden absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 text-lg">✕</button>
+    </div>
+
+    <!-- Live Results Container -->
+    <div id="resultsList" class="flex flex-col gap-2.5">
+      <div class="text-center text-slate-500 text-sm mt-8">Search for a member above to check in</div>
+    </div>
+
+    <!-- Quick Register Visitor Button -->
+    <button onclick="openModal()" class="mt-4 w-full py-3.5 bg-slate-800/80 hover:bg-slate-800 border border-dashed border-indigo-500/40 text-indigo-300 font-medium rounded-2xl flex items-center justify-center gap-2">
+      <span>+</span> Register New Visitor
+    </button>
+  </div>
+
+  <!-- Quick Register Modal -->
+  <div id="registerModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <div class="bg-slate-800 border border-slate-700 w-full max-w-sm rounded-3xl p-6 shadow-2xl flex flex-col gap-4">
+      <h2 class="text-lg font-bold text-white">Quick Visitor Check-in</h2>
+      <input id="newFirst" type="text" placeholder="First Name *" class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-indigo-500" />
+      <input id="newLast" type="text" placeholder="Last Name *" class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-indigo-500" />
+      <input id="newPhone" type="tel" placeholder="Phone Number" class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-indigo-500" />
+      <div class="flex gap-2 mt-2">
+        <button onclick="closeModal()" class="flex-1 py-3 bg-slate-700 rounded-xl text-slate-300 font-medium">Cancel</button>
+        <button onclick="submitRegister()" class="flex-1 py-3 bg-indigo-600 text-white rounded-xl font-bold">Save & Check In</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = "http://localhost:8000/api";
+    let activeServiceId = null;
+
+    async function init() {
+      try {
+        const res = await fetch(`${API_BASE}/service/active`);
+        const data = await res.json();
+        activeServiceId = data.id;
+        document.getElementById("serviceTitle").textContent = data.service_name;
+        refreshCount();
+      } catch (err) {
+        document.getElementById("serviceTitle").textContent = "Service Offline";
+      }
+    }
+
+    async function refreshCount() {
+      if (!activeServiceId) return;
+      const res = await fetch(`${API_BASE}/attendance/stats?service_id=${activeServiceId}`);
+      const data = await res.json();
+      document.getElementById("counter").textContent = data.total_checked_in;
+    }
+
+    let debounceTimer;
+    const searchInput = document.getElementById("searchInput");
+    const resultsList = document.getElementById("resultsList");
+    const clearBtn = document.getElementById("clearBtn");
+
+    searchInput.addEventListener("input", (e) => {
+      const q = e.target.value.trim();
+      clearBtn.classList.toggle("hidden", !q);
+      clearTimeout(debounceTimer);
+
+      if (q.length < 1) {
+        resultsList.innerHTML = `<div class="text-center text-slate-500 text-sm mt-8">Search for a member above</div>`;
+        return;
+      }
+
+      debounceTimer = setTimeout(() => executeSearch(q), 200);
+    });
+
+    clearBtn.addEventListener("click", () => {
+      searchInput.value = "";
+      clearBtn.classList.add("hidden");
+      resultsList.innerHTML = `<div class="text-center text-slate-500 text-sm mt-8">Search for a member above</div>`;
+      searchInput.focus();
+    });
+
+    async function executeSearch(query) {
+      if (!activeServiceId) return;
+      try {
+        const res = await fetch(`${API_BASE}/members/search?q=${encodeURIComponent(query)}&service_id=${activeServiceId}`);
+        const members = await res.json();
+        renderResults(members);
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function renderResults(members) {
+      if (members.length === 0) {
+        resultsList.innerHTML = `
+          <div class="text-center py-6">
+            <p class="text-slate-400">No members found</p>
+            <p class="text-xs text-slate-500 mt-1">Tap 'Register New Visitor' below</p>
+          </div>`;
+        return;
+      }
+
+      resultsList.innerHTML = members.map(m => `
+        <div class="p-4 rounded-2xl bg-slate-800 border ${m.is_checked_in ? 'border-emerald-500/40 bg-emerald-950/20' : 'border-slate-700'} flex items-center justify-between transition active:scale-[0.99]">
+          <div>
+            <h3 class="font-bold text-base text-white">${m.first_name} ${m.last_name}</h3>
+            <p class="text-xs text-slate-400">${m.phone || 'No phone'} • <span class="text-indigo-300">${m.department || 'General'}</span></p>
+          </div>
+          <div>
+            ${m.is_checked_in 
+              ? `<span class="px-3 py-1.5 bg-emerald-500/20 text-emerald-300 text-xs font-semibold rounded-xl flex items-center gap-1">✓ In</span>`
+              : `<button onclick="checkIn(${m.id})" class="px-4 py-2 bg-indigo-600 active:bg-indigo-700 text-white text-sm font-bold rounded-xl shadow-sm">Check In</button>`
+            }
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function checkIn(memberId) {
+      if (navigator.vibrate) navigator.vibrate(60);
+
+      try {
+        const res = await fetch(`${API_BASE}/attendance/checkin`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ service_id: activeServiceId, member_id: memberId })
+        });
+
+        if (res.ok) {
+          executeSearch(searchInput.value.trim());
+          refreshCount();
+        }
+      } catch (err) {
+        alert("Check-in failed. Check connection.");
+      }
+    }
+
+    function openModal() { document.getElementById("registerModal").classList.remove("hidden"); }
+    function closeModal() { document.getElementById("registerModal").classList.add("hidden"); }
+
+    async function submitRegister() {
+      const first = document.getElementById("newFirst").value.trim();
+      const last = document.getElementById("newLast").value.trim();
+      const phone = document.getElementById("newPhone").value.trim();
+
+      if (!first || !last) return alert("First and Last name are required");
+
+      const res = await fetch(`${API_BASE}/members/quick-register`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ first_name: first, last_name: last, phone, service_id: activeServiceId })
+      });
+
+      if (res.ok) {
+        closeModal();
+        document.getElementById("newFirst").value = "";
+        document.getElementById("newLast").value = "";
+        document.getElementById("newPhone").value = "";
+        refreshCount();
+        searchInput.value = first;
+        executeSearch(first);
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
