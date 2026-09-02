@@ -14,23 +14,18 @@
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex">
 
-  <!-- Mobile Sidebar Overlay -->
   <div id="sidebarBackdrop" onclick="toggleSidebar()" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-40 hidden md:hidden"></div>
 
-  <!-- Left Vertical Sidebar -->
   <aside id="sidebar" class="fixed md:static inset-y-0 left-0 z-50 w-64 bg-white border-r border-slate-200 flex flex-col justify-between p-4 -translate-x-full md:translate-x-0 transition-transform duration-200 ease-in-out shrink-0">
     
     <div class="flex flex-col gap-6">
-      <!-- Church Logo Header -->
       <div class="flex items-center gap-3 px-2 py-1">
         <a href="/">
           <img src="/logo.png" alt="CFCC Logo" class="h-12 w-auto object-contain" />
         </a>
       </div>
 
-      <!-- Navigation Links -->
       <nav class="flex flex-col gap-1 text-sm font-medium text-slate-600">
-        <!-- Active Check-In Tab -->
         <a href="/" class="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-blue-50 text-blue-600 font-semibold shadow-xs">
           <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
@@ -38,7 +33,6 @@
           <span>Usher Check-In</span>
         </a>
 
-        <!-- Admin Dashboard Tab -->
         <a href="/admin" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 hover:text-slate-900 transition">
           <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
@@ -46,7 +40,6 @@
           <span>Dashboard</span>
         </a>
 
-        <!-- Register Visitor Quick Trigger -->
         <button onclick="openModal()" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 hover:text-slate-900 transition text-left">
           <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/>
@@ -56,14 +49,12 @@
       </nav>
     </div>
 
-    <!-- Bottom Sidebar Section -->
     <div class="flex flex-col gap-1 pt-4 border-t border-slate-200 text-sm font-medium text-slate-600">
-      <a href="/admin" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 hover:text-slate-900 transition">
-        <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+      <a href="/logout" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-rose-600 hover:bg-rose-50 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
         </svg>
-        <span>Admin Panel</span>
+        <span>Log Out</span>
       </a>
       <div class="px-3 py-2 text-xs text-slate-400 font-medium">
         CFCC Usher v1.0
@@ -71,10 +62,8 @@
     </div>
   </aside>
 
-  <!-- Right Main Workspace -->
   <div class="flex-1 flex flex-col min-w-0">
     
-    <!-- Mobile Header Bar -->
     <header class="md:hidden w-full bg-white border-b border-slate-200 px-4 h-16 flex items-center justify-between sticky top-0 z-30">
       <div class="flex items-center gap-3">
         <button onclick="toggleSidebar()" class="p-2 text-slate-600 hover:bg-slate-100 rounded-lg">
@@ -84,19 +73,16 @@
         </button>
         <img src="/logo.png" alt="CFCC Logo" class="h-8 w-auto object-contain" />
       </div>
-      <a href="/admin" class="text-xs font-bold text-blue-600 bg-blue-50 px-3 py-1.5 rounded-lg">Dashboard</a>
+      <a href="/logout" class="text-xs font-bold text-rose-600 bg-rose-50 px-3 py-1.5 rounded-lg">Log Out</a>
     </header>
 
-    <!-- Main Content Area -->
     <main class="flex-1 max-w-2xl w-full mx-auto p-4 sm:p-8 flex flex-col items-center gap-6">
 
-      <!-- Status Pill Badge -->
       <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-semibold shadow-xs">
         <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
         <span id="serviceTitle">Loading Service...</span>
       </div>
 
-      <!-- Hero Header & Counter -->
       <div class="text-center flex flex-col items-center gap-2">
         <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">
           Sunday Service <br />
@@ -106,7 +92,6 @@
           Quick check-in for registered members and registration for first-time visitors.
         </p>
 
-        <!-- Attendance Counter Card -->
         <div class="mt-2 inline-flex items-center gap-3 px-5 py-2.5 bg-white border border-slate-200 rounded-2xl shadow-xs">
           <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Checked In</span>
           <div class="h-4 w-px bg-slate-200"></div>
@@ -114,7 +99,6 @@
         </div>
       </div>
 
-      <!-- Search Section -->
       <div class="w-full flex flex-col gap-3 mt-2">
         <div class="relative">
           <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
@@ -130,7 +114,6 @@
           <button id="clearBtn" class="hidden absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-lg">✕</button>
         </div>
 
-        <!-- Quick Register Action Button -->
         <div class="flex gap-2">
           <button onclick="openModal()" class="flex-1 py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl shadow-md shadow-blue-500/15 flex items-center justify-center gap-2 transition active:scale-[0.98]">
             <span>+</span> Register New Visitor
@@ -138,193 +121,7 @@
         </div>
       </div>
 
-      <!-- Live Search Results Feed -->
       <div id="resultsList" class="w-full flex flex-col gap-3">
         <div class="text-center py-10 bg-white border border-dashed border-slate-200 rounded-2xl">
           <p class="text-sm font-medium text-slate-400">Search for a member above to check in</p>
         </div>
-      </div>
-
-    </main>
-  </div>
-
-  <!-- Visitor Registration Modal -->
-  <div id="registerModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-    <div class="bg-white border border-slate-200 w-full max-w-sm rounded-3xl p-6 shadow-2xl flex flex-col gap-4">
-      <div>
-        <h2 class="text-lg font-bold text-slate-900">Register New Visitor</h2>
-        <p class="text-xs text-slate-500">Record visitor details for check-in and pastoral follow-up.</p>
-      </div>
-
-      <div class="flex flex-col gap-2.5">
-        <input id="newFirst" type="text" placeholder="First Name *" class="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:border-blue-600 focus:bg-white transition text-sm" />
-        <input id="newLast" type="text" placeholder="Last Name *" class="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:border-blue-600 focus:bg-white transition text-sm" />
-        <input id="newPhone" type="tel" placeholder="Phone Number" class="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:border-blue-600 focus:bg-white transition text-sm" />
-      </div>
-
-      <div class="flex gap-2 mt-2">
-        <button onclick="closeModal()" class="flex-1 py-3 bg-slate-100 hover:bg-slate-200 rounded-xl text-slate-600 font-semibold text-sm transition">Cancel</button>
-        <button onclick="submitRegister()" class="flex-1 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-sm shadow-md shadow-blue-500/20 transition">Save & Check In</button>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    function toggleSidebar() {
-      const sidebar = document.getElementById("sidebar");
-      const backdrop = document.getElementById("sidebarBackdrop");
-      const isClosed = sidebar.classList.contains("-translate-x-full");
-
-      if (isClosed) {
-        sidebar.classList.remove("-translate-x-full");
-        backdrop.classList.remove("hidden");
-      } else {
-        sidebar.classList.add("-translate-x-full");
-        backdrop.classList.add("hidden");
-      }
-    }
-
-    const API_BASE = "/api";
-    let activeServiceId = null;
-
-    async function init() {
-      try {
-        const res = await fetch(`${API_BASE}/service/active`);
-        const data = await res.json();
-        activeServiceId = data.id;
-        document.getElementById("serviceTitle").textContent = data.service_name;
-        refreshCount();
-      } catch (err) {
-        document.getElementById("serviceTitle").textContent = "Service Offline";
-      }
-    }
-
-    async function refreshCount() {
-      if (!activeServiceId) return;
-      const res = await fetch(`${API_BASE}/attendance/stats?service_id=${activeServiceId}`);
-      const data = await res.json();
-      document.getElementById("counter").textContent = data.total_checked_in;
-    }
-
-    let debounceTimer;
-    const searchInput = document.getElementById("searchInput");
-    const resultsList = document.getElementById("resultsList");
-    const clearBtn = document.getElementById("clearBtn");
-
-    searchInput.addEventListener("input", (e) => {
-      const q = e.target.value.trim();
-      clearBtn.classList.toggle("hidden", !q);
-      clearTimeout(debounceTimer);
-
-      if (q.length < 1) {
-        resultsList.innerHTML = `
-          <div class="text-center py-10 bg-white border border-dashed border-slate-200 rounded-2xl">
-            <p class="text-sm font-medium text-slate-400">Search for a member above to check in</p>
-          </div>`;
-        return;
-      }
-
-      debounceTimer = setTimeout(() => executeSearch(q), 200);
-    });
-
-    clearBtn.addEventListener("click", () => {
-      searchInput.value = "";
-      clearBtn.classList.add("hidden");
-      resultsList.innerHTML = `
-        <div class="text-center py-10 bg-white border border-dashed border-slate-200 rounded-2xl">
-          <p class="text-sm font-medium text-slate-400">Search for a member above to check in</p>
-        </div>`;
-      searchInput.focus();
-    });
-
-    async function executeSearch(query) {
-      if (!activeServiceId) return;
-      try {
-        const res = await fetch(`${API_BASE}/members/search?q=${encodeURIComponent(query)}&service_id=${activeServiceId}`);
-        const members = await res.json();
-        renderResults(members);
-      } catch (err) {
-        console.error(err);
-      }
-    }
-
-    function renderResults(members) {
-      if (members.length === 0) {
-        resultsList.innerHTML = `
-          <div class="text-center py-8 bg-white border border-slate-200 rounded-2xl p-4">
-            <p class="text-slate-600 font-semibold text-sm">No members found</p>
-            <p class="text-xs text-slate-400 mt-1">Tap 'Register New Visitor' above to add them.</p>
-          </div>`;
-        return;
-      }
-
-      resultsList.innerHTML = members.map(m => `
-        <div class="p-4 rounded-2xl bg-white border ${m.is_checked_in ? 'border-emerald-200 bg-emerald-50/40' : 'border-slate-200'} shadow-xs flex items-center justify-between transition active:scale-[0.99]">
-          <div>
-            <h3 class="font-bold text-base text-slate-900">${m.first_name} ${m.last_name}</h3>
-            <p class="text-xs text-slate-500 mt-0.5">${m.phone || 'No phone'} • <span class="text-blue-600 font-medium">${m.department || 'General'}</span></p>
-          </div>
-          <div>
-            ${m.is_checked_in 
-              ? `<span class="px-3.5 py-1.5 bg-emerald-100 text-emerald-700 text-xs font-bold rounded-xl flex items-center gap-1.5 border border-emerald-200">
-                   <span>✓</span> Checked In
-                 </span>`
-              : `<button onclick="checkIn(${m.id})" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs font-bold rounded-xl shadow-md shadow-blue-500/15 transition">
-                   Check In
-                 </button>`
-            }
-          </div>
-        </div>
-      `).join("");
-    }
-
-    async function checkIn(memberId) {
-      if (navigator.vibrate) navigator.vibrate(60);
-
-      try {
-        const res = await fetch(`${API_BASE}/attendance/checkin`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ service_id: activeServiceId, member_id: memberId })
-        });
-
-        if (res.ok) {
-          executeSearch(searchInput.value.trim());
-          refreshCount();
-        }
-      } catch (err) {
-        alert("Check-in failed. Please check connection.");
-      }
-    }
-
-    function openModal() { document.getElementById("registerModal").classList.remove("hidden"); }
-    function closeModal() { document.getElementById("registerModal").classList.add("hidden"); }
-
-    async function submitRegister() {
-      const first = document.getElementById("newFirst").value.trim();
-      const last = document.getElementById("newLast").value.trim();
-      const phone = document.getElementById("newPhone").value.trim();
-
-      if (!first || !last) return alert("First and Last name are required");
-
-      const res = await fetch(`${API_BASE}/members/quick-register`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ first_name: first, last_name: last, phone, service_id: activeServiceId })
-      });
-
-      if (res.ok) {
-        closeModal();
-        document.getElementById("newFirst").value = "";
-        document.getElementById("newLast").value = "";
-        document.getElementById("newPhone").value = "";
-        refreshCount();
-        searchInput.value = first;
-        executeSearch(first);
-      }
-    }
-
-    init();
-  </script>
-</body>
-</html>
