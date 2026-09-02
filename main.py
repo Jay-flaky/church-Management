@@ -11,10 +11,15 @@ load_dotenv()
 
 app = FastAPI(title="Church Attendance API")
 
-# Serve the mobile web app directly at the root URL
+# Serve the check-in web app directly at root
 @app.get("/")
 def serve_home():
     return FileResponse("index.html")
+
+# Serve the leadership/admin dashboard
+@app.get("/admin")
+def serve_admin():
+    return FileResponse("admin.html")
 
 # Enable CORS
 app.add_middleware(
@@ -124,13 +129,13 @@ def quick_register(req: QuickRegisterMember):
 @app.get("/api/attendance/stats")
 def get_service_stats(service_id: int):
     res = supabase.table("attendance").select("id", count="exact").eq("service_id", service_id).execute()
-    return {"total_checked_in": res.count if res.count is not None else len(res.data)}@app.get("/api/admin/stats")
+    return {"total_checked_in": res.count if res.count is not None else len(res.data)}
+
+@app.get("/api/admin/stats")
 def get_admin_stats(service_id: int):
-    # Total checked in for this service
     checked_in_res = supabase.table("attendance").select("member_id", count="exact").eq("service_id", service_id).execute()
     total_checked = len(checked_in_res.data) if checked_in_res.data else 0
     
-    # Total members in database
     members_res = supabase.table("members").select("id", count="exact").execute()
     total_members = len(members_res.data) if members_res.data else 0
 
@@ -141,126 +146,9 @@ def get_admin_stats(service_id: int):
 
 @app.get("/api/admin/members/search")
 def admin_search_members(q: str):
-    # Search members and include address & department
     res = supabase.table("members") \
         .select("id, first_name, last_name, phone, department, residential_address") \
         .or_(f"first_name.ilike.%{q}%,last_name.ilike.%{q}%,phone.ilike.%{q}%") \
         .limit(15) \
         .execute()
-    return res.datas
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Church Leadership & Pastoral Dashboard</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-</head>
-<body class="bg-slate-900 text-slate-100 min-h-screen p-4 flex flex-col items-center">
-
-  <div class="w-full max-w-lg flex flex-col gap-6">
-    <!-- Top Nav -->
-    <div class="flex justify-between items-center bg-slate-800 border border-slate-700 p-4 rounded-2xl">
-      <h1 class="font-bold text-lg text-white">Leadership Dashboard</h1>
-      <a href="/" class="text-xs bg-indigo-600 px-3 py-2 rounded-xl font-semibold text-white">← Back to Check-In</a>
-    </div>
-
-    <!-- Stats Card -->
-    <div class="grid grid-cols-2 gap-4">
-      <div class="bg-slate-800 border border-slate-700 p-4 rounded-2xl text-center">
-        <p class="text-xs text-slate-400 uppercase">Checked In Today</p>
-        <p id="statChecked" class="text-3xl font-black text-emerald-400 mt-1">-</p>
-      </div>
-      <div class="bg-slate-800 border border-slate-700 p-4 rounded-2xl text-center">
-        <p class="text-xs text-slate-400 uppercase">Total Members</p>
-        <p id="statMembers" class="text-3xl font-black text-indigo-400 mt-1">-</p>
-      </div>
-    </div>
-
-    <!-- Member Search & Pastoral Care Directory -->
-    <div class="bg-slate-800 border border-slate-700 p-4 rounded-2xl flex flex-col gap-4">
-      <h2 class="font-bold text-sm text-indigo-300 uppercase tracking-wide">Member Directory & Home Visit Lookup</h2>
-      <input
-        type="text"
-        id="adminSearch"
-        placeholder="Search member name or phone..."
-        class="w-full p-3.5 rounded-xl bg-slate-900 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
-      />
-      <div id="adminResults" class="flex flex-col gap-3 max-h-96 overflow-y-auto">
-        <p class="text-xs text-slate-500 text-center py-4">Type a name above to view contact & address details</p>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    let activeServiceId = null;
-
-    async function loadStats() {
-      try {
-        const res = await fetch(`/api/service/active`);
-        const service = await res.json();
-        activeServiceId = service.id;
-
-        const statsRes = await fetch(`/api/admin/stats?service_id=${activeServiceId}`);
-        const stats = await statsRes.json();
-        document.getElementById("statChecked").textContent = stats.total_checked_in;
-        document.getElementById("statMembers").textContent = stats.total_members;
-      } catch (err) {
-        console.error("Failed to load stats", err);
-      }
-    }
-
-    const adminSearch = document.getElementById("adminSearch");
-    const adminResults = document.getElementById("adminResults");
-
-    let timer;
-    adminSearch.addEventListener("input", (e) => {
-      clearTimeout(timer);
-      const q = e.target.value.trim();
-      if (q.length < 1) {
-        adminResults.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">Type a name above to view contact & address details</p>`;
-        return;
-      }
-      timer = setTimeout(() => searchMembers(q), 300);
-    });
-
-    async function searchMembers(query) {
-      try {
-        const res = await fetch(`/api/admin/members/search?q=${encodeURIComponent(query)}`);
-        const members = await res.json();
-
-        if (members.length === 0) {
-          adminResults.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">No matching members found.</p>`;
-          return;
-        }
-
-        adminResults.innerHTML = members.map(m => `
-          <div class="bg-slate-900 border border-slate-700 p-4 rounded-xl flex flex-col gap-2">
-            <div class="flex justify-between items-start">
-              <div>
-                <h3 class="font-bold text-white text-base">${m.first_name} ${m.last_name}</h3>
-                <p class="text-xs text-indigo-300 font-medium">${m.department || 'General Member'}</p>
-              </div>
-              <span class="text-xs bg-slate-800 text-slate-300 px-2.5 py-1 rounded-lg border border-slate-700">ID: #${m.id}</span>
-            </div>
-            <div class="text-xs text-slate-300 flex flex-col gap-1 mt-1">
-              <p>📍 <strong>Address:</strong> ${m.residential_address || '<span class="text-slate-500 italic">No address recorded</span>'}</p>
-              <p>📞 <strong>Phone:</strong> ${m.phone || '<span class="text-slate-500 italic">No phone</span>'}</p>
-            </div>
-            <div class="flex gap-2 mt-2 pt-2 border-t border-slate-800">
-              ${m.phone ? `
-                <a href="tel:${m.phone}" class="flex-1 text-center py-2 bg-emerald-600/20 text-emerald-300 border border-emerald-500/30 rounded-lg text-xs font-bold hover:bg-emerald-600/30">Call</a>
-                <a href="https://wa.me/${m.phone.replace(/\D/g,'')}" target="_blank" class="flex-1 text-center py-2 bg-sky-600/20 text-sky-300 border border-sky-500/30 rounded-lg text-xs font-bold hover:bg-sky-600/30">WhatsApp</a>
-              ` : ''}
-            </div>
-          </div>
-        `).join("");
-      } catch (err) {
-        console.error(err);
-      }
-    }
-
-    loadStats();
-  </script>
-</body>
-</html>
+    return res.data
