@@ -25,11 +25,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-SUPABASE_URL = os.getenv("SUPABASE_URL")
-SUPABASE_KEY = os.getenv("SUPABASE_KEY")
-
-if not SUPABASE_URL or not SUPABASE_KEY:
-    raise RuntimeError("SUPABASE_URL or SUPABASE_KEY is missing from .env file.")
+SUPABASE_URL = os.getenv("SUPABASE_URL") or "https://nkkvezbbxcflytatrdgh.supabase.co"
+SUPABASE_KEY = os.getenv("SUPABASE_KEY") or "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5ra3ZlemJieGNmbHl0YXRyZGdoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgzNDg4NDAsImV4cCI6MjEwMzkyNDg0MH0.08OrvIYRlAK1USQKCYJWFfylhbJMmRyVrCW-zQ2vGvc"
 
 supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
 
