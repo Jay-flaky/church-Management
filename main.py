@@ -15,6 +15,9 @@ app = FastAPI(title="Church Attendance API")
 @app.get("/")
 def serve_home():
     return FileResponse("index.html")
+@app.get("/logo.png")
+def serve_logo():
+    return FileResponse("logo.png")
 
 # Serve the leadership/admin dashboard
 @app.get("/admin")
