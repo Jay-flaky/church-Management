@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Church Attendance & Check-In Portal</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CFCC - Usher Attendance Check-In</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,98 +12,141 @@
     body { font-family: 'Plus Jakarta Sans', sans-serif; }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col items-center antialiased">
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex">
 
-  <!-- Top Navigation Bar -->
-  <header class="w-full bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
-    <div class="max-w-4xl mx-auto px-4 h-20 flex items-center justify-between">
-      
-      <!-- Church Brand / Logo Only -->
-      <div class="flex items-center">
-        <a href="/" class="flex items-center">
-          <img 
-            src="/logo.png" 
-            alt="CFCC Headquarters Koforidua" 
-            class="h-14 sm:h-16 w-auto object-contain" 
-          />
+  <!-- Mobile Sidebar Overlay -->
+  <div id="sidebarBackdrop" onclick="toggleSidebar()" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-40 hidden md:hidden"></div>
+
+  <!-- Left Vertical Sidebar -->
+  <aside id="sidebar" class="fixed md:static inset-y-0 left-0 z-50 w-64 bg-white border-r border-slate-200 flex flex-col justify-between p-4 -translate-x-full md:translate-x-0 transition-transform duration-200 ease-in-out shrink-0">
+    
+    <div class="flex flex-col gap-6">
+      <!-- Church Logo Header -->
+      <div class="flex items-center gap-3 px-2 py-1">
+        <a href="/">
+          <img src="/logo.png" alt="CFCC Logo" class="h-12 w-auto object-contain" />
         </a>
       </div>
 
-      <!-- Center Pill Navigation -->
-      <nav class="hidden md:flex items-center gap-1 bg-slate-100 p-1 rounded-full border border-slate-200 text-xs font-semibold">
-        <a href="/" class="px-4 py-1.5 rounded-full bg-white text-blue-600 shadow-sm">Check-In</a>
-        <a href="/admin" class="px-4 py-1.5 rounded-full text-slate-600 hover:text-slate-900 transition">Dashboard</a>
-      </nav>
-
-      <!-- Right Action -->
-      <div class="flex items-center gap-2">
-        <a href="/admin" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs font-bold rounded-xl shadow-md shadow-blue-500/20 transition flex items-center gap-1.5">
-          <span>⚙️</span>
-          <span>Admin</span>
+      <!-- Navigation Links -->
+      <nav class="flex flex-col gap-1 text-sm font-medium text-slate-600">
+        <!-- Active Check-In Tab -->
+        <a href="/" class="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-blue-50 text-blue-600 font-semibold shadow-xs">
+          <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+          </svg>
+          <span>Usher Check-In</span>
         </a>
-      </div>
-    </div>
-  </header>
 
-  <!-- Main Content Container -->
-  <main class="w-full max-w-xl px-4 py-8 flex flex-col items-center gap-6">
+        <!-- Admin Dashboard Tab -->
+        <a href="/admin" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 hover:text-slate-900 transition">
+          <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+          </svg>
+          <span>Dashboard</span>
+        </a>
 
-    <!-- Status Pill Badge -->
-    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-semibold shadow-xs">
-      <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-      <span id="serviceTitle">Loading Service...</span>
-    </div>
-
-    <!-- Hero Title & Counter -->
-    <div class="text-center flex flex-col items-center gap-2">
-      <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">
-        Sunday Service <br />
-        <span class="text-blue-600">Attendance Portal</span>
-      </h1>
-      <p class="text-sm text-slate-500 max-w-sm">
-        Quick check-in for registered members and easy registration for first-time visitors.
-      </p>
-
-      <!-- Live Stat Counter Pill -->
-      <div class="mt-2 inline-flex items-center gap-3 px-5 py-2.5 bg-white border border-slate-200 rounded-2xl shadow-sm">
-        <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Checked In</span>
-        <div class="h-4 w-px bg-slate-200"></div>
-        <span id="counter" class="text-2xl font-black text-blue-600">0</span>
-      </div>
-    </div>
-
-    <!-- Search Section -->
-    <div class="w-full flex flex-col gap-3 mt-2">
-      <div class="relative">
-        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
-          🔍
-        </div>
-        <input
-          type="text"
-          id="searchInput"
-          placeholder="Search member by name or phone..."
-          autocomplete="off"
-          class="w-full py-4 pl-11 pr-12 text-base rounded-2xl bg-white border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10 transition shadow-sm"
-        />
-        <button id="clearBtn" class="hidden absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-lg">✕</button>
-      </div>
-
-      <!-- Quick Action Buttons -->
-      <div class="flex gap-2">
-        <button onclick="openModal()" class="flex-1 py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl shadow-md shadow-blue-500/15 flex items-center justify-center gap-2 transition active:scale-[0.98]">
-          <span>+</span> Register New Visitor
+        <!-- Register Visitor Quick Trigger -->
+        <button onclick="openModal()" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 hover:text-slate-900 transition text-left">
+          <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/>
+          </svg>
+          <span>Register Visitor</span>
         </button>
-      </div>
+      </nav>
     </div>
 
-    <!-- Live Results Feed -->
-    <div id="resultsList" class="w-full flex flex-col gap-3">
-      <div class="text-center py-10 bg-white border border-dashed border-slate-200 rounded-2xl">
-        <p class="text-sm font-medium text-slate-400">Search for a member above to check in</p>
+    <!-- Bottom Sidebar Section -->
+    <div class="flex flex-col gap-1 pt-4 border-t border-slate-200 text-sm font-medium text-slate-600">
+      <a href="/admin" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 hover:text-slate-900 transition">
+        <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+        </svg>
+        <span>Admin Panel</span>
+      </a>
+      <div class="px-3 py-2 text-xs text-slate-400 font-medium">
+        CFCC Usher v1.0
       </div>
     </div>
+  </aside>
 
-  </main>
+  <!-- Right Main Workspace -->
+  <div class="flex-1 flex flex-col min-w-0">
+    
+    <!-- Mobile Header Bar -->
+    <header class="md:hidden w-full bg-white border-b border-slate-200 px-4 h-16 flex items-center justify-between sticky top-0 z-30">
+      <div class="flex items-center gap-3">
+        <button onclick="toggleSidebar()" class="p-2 text-slate-600 hover:bg-slate-100 rounded-lg">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+        </button>
+        <img src="/logo.png" alt="CFCC Logo" class="h-8 w-auto object-contain" />
+      </div>
+      <a href="/admin" class="text-xs font-bold text-blue-600 bg-blue-50 px-3 py-1.5 rounded-lg">Dashboard</a>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 max-w-2xl w-full mx-auto p-4 sm:p-8 flex flex-col items-center gap-6">
+
+      <!-- Status Pill Badge -->
+      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-semibold shadow-xs">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+        <span id="serviceTitle">Loading Service...</span>
+      </div>
+
+      <!-- Hero Header & Counter -->
+      <div class="text-center flex flex-col items-center gap-2">
+        <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">
+          Sunday Service <br />
+          <span class="text-blue-600">Attendance Portal</span>
+        </h1>
+        <p class="text-sm text-slate-500 max-w-sm">
+          Quick check-in for registered members and registration for first-time visitors.
+        </p>
+
+        <!-- Attendance Counter Card -->
+        <div class="mt-2 inline-flex items-center gap-3 px-5 py-2.5 bg-white border border-slate-200 rounded-2xl shadow-xs">
+          <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Checked In</span>
+          <div class="h-4 w-px bg-slate-200"></div>
+          <span id="counter" class="text-2xl font-black text-blue-600">0</span>
+        </div>
+      </div>
+
+      <!-- Search Section -->
+      <div class="w-full flex flex-col gap-3 mt-2">
+        <div class="relative">
+          <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
+            🔍
+          </div>
+          <input
+            type="text"
+            id="searchInput"
+            placeholder="Search member by name or phone..."
+            autocomplete="off"
+            class="w-full py-4 pl-11 pr-12 text-base rounded-2xl bg-white border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10 transition shadow-xs"
+          />
+          <button id="clearBtn" class="hidden absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-lg">✕</button>
+        </div>
+
+        <!-- Quick Register Action Button -->
+        <div class="flex gap-2">
+          <button onclick="openModal()" class="flex-1 py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl shadow-md shadow-blue-500/15 flex items-center justify-center gap-2 transition active:scale-[0.98]">
+            <span>+</span> Register New Visitor
+          </button>
+        </div>
+      </div>
+
+      <!-- Live Search Results Feed -->
+      <div id="resultsList" class="w-full flex flex-col gap-3">
+        <div class="text-center py-10 bg-white border border-dashed border-slate-200 rounded-2xl">
+          <p class="text-sm font-medium text-slate-400">Search for a member above to check in</p>
+        </div>
+      </div>
+
+    </main>
+  </div>
 
   <!-- Visitor Registration Modal -->
   <div id="registerModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
@@ -127,6 +170,20 @@
   </div>
 
   <script>
+    function toggleSidebar() {
+      const sidebar = document.getElementById("sidebar");
+      const backdrop = document.getElementById("sidebarBackdrop");
+      const isClosed = sidebar.classList.contains("-translate-x-full");
+
+      if (isClosed) {
+        sidebar.classList.remove("-translate-x-full");
+        backdrop.classList.remove("hidden");
+      } else {
+        sidebar.classList.add("-translate-x-full");
+        backdrop.classList.add("hidden");
+      }
+    }
+
     const API_BASE = "/api";
     let activeServiceId = null;
 
@@ -202,7 +259,7 @@
       }
 
       resultsList.innerHTML = members.map(m => `
-        <div class="p-4 rounded-2xl bg-white border ${m.is_checked_in ? 'border-emerald-200 bg-emerald-50/40' : 'border-slate-200'} shadow-sm flex items-center justify-between transition active:scale-[0.99]">
+        <div class="p-4 rounded-2xl bg-white border ${m.is_checked_in ? 'border-emerald-200 bg-emerald-50/40' : 'border-slate-200'} shadow-xs flex items-center justify-between transition active:scale-[0.99]">
           <div>
             <h3 class="font-bold text-base text-slate-900">${m.first_name} ${m.last_name}</h3>
             <p class="text-xs text-slate-500 mt-0.5">${m.phone || 'No phone'} • <span class="text-blue-600 font-medium">${m.department || 'General'}</span></p>
