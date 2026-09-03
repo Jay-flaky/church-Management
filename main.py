@@ -1,78 +1,232 @@
 import os
-from fastapi import FastAPI, Depends, Form, Request, HTTPException, status
-from fastapi.responses import HTMLResponse, RedirectResponse, FileResponse
+import io
+import csv
+from typing import Optional
+from fastapi import FastAPI, Depends, Form, Request, status, HTTPException
+from fastapi.responses import HTMLResponse, RedirectResponse, FileResponse, Response
+from pydantic import BaseModel
 from starlette.middleware.sessions import SessionMiddleware
+from sqlalchemy.orm import Session
+from sqlalchemy import or_
 
-app = FastAPI()
+from database import engine, get_db, Base
+import models
 
-# Replace with a secure random secret key in production
+# Create database tables if they do not exist
+Base.metadata.create_all(bind=engine)
+
+app = FastAPI(title="CFCC Attendance Portal")
+
+# Session Cookie Configuration
 SECRET_KEY = os.getenv("SESSION_SECRET", "cfcc-super-secret-church-key-2026")
-app.add_middleware(SessionMiddleware, secret_key=SECRET_KEY)
+app.add_middleware(SessionMiddleware, secret_key=SECRET_KEY, max_age=14 * 86400)
 
-# Define credentials (can also be moved to environment variables or Supabase table)
 CREDENTIALS = {
     "usher": {"password": "usher123@cfcc", "role": "usher"},
     "leader": {"password": "pastor123@cfcc", "role": "leader"}
 }
 
-# --- Dependency Guards ---
-def get_current_role(request: Request):
-    return request.session.get("role")
+# --- Pydantic Models ---
+class QuickRegisterRequest(BaseModel):
+    first_name: str
+    last_name: str
+    phone: Optional[str] = None
+    residential_address: Optional[str] = None
+    service_id: int
 
-def require_usher(request: Request):
-    role = get_current_role(request)
-    if role not in ["usher", "leader"]:
-        raise HTTPException(
-            status_code=status.HTTP_303_SEE_OTHER,
-            headers={"Location": "/login?error=unauthorized"}
-        )
-    return role
+class CheckInRequest(BaseModel):
+    service_id: int
+    member_id: int
 
-def require_leader(request: Request):
-    role = get_current_role(request)
-    if role != "leader":
-        raise HTTPException(
-            status_code=status.HTTP_303_SEE_OTHER,
-            headers={"Location": "/login?error=admin_required"}
-        )
-    return role
-
-# --- Authentication Routes ---
+# --- Authentication & Page Routes ---
 @app.get("/login", response_class=HTMLResponse)
-def serve_login(request: Request):
+def serve_login():
     return FileResponse("login.html")
 
 @app.post("/api/auth/login")
 def login(request: Request, access_code: str = Form(...), login_type: str = Form(...)):
-    """
-    login_type will be either 'usher' or 'leader'.
-    """
     user_data = CREDENTIALS.get(login_type)
     if not user_data or access_code.strip() != user_data["password"]:
-        return RedirectResponse(url=f"/login?tab={login_type}&error=invalid", status_code=status.HTTP_303_SEE_OTHER)
+        return RedirectResponse(
+            url=f"/login?tab={login_type}&error=invalid",
+            status_code=status.HTTP_303_SEE_OTHER
+        )
 
     request.session["role"] = user_data["role"]
-    
     if user_data["role"] == "leader":
         return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
-    return RedirectResponse(url="/", status_code=status.HTTP_303_SEE_OTHER)
+    return RedirectResponse(url="/" , status_code=status.HTTP_303_SEE_OTHER)
 
 @app.get("/logout")
 def logout(request: Request):
     request.session.clear()
     return RedirectResponse(url="/login", status_code=status.HTTP_303_SEE_OTHER)
 
-# --- Protected Page Routes ---
 @app.get("/")
-def serve_home(request: Request, role: str = Depends(require_usher)):
+def serve_home(request: Request):
+    role = request.session.get("role")
+    if role not in ["usher", "leader"]:
+        return RedirectResponse(url="/login?error=unauthorized", status_code=status.HTTP_303_SEE_OTHER)
     return FileResponse("index.html")
 
 @app.get("/admin")
-def serve_admin(request: Request, role: str = Depends(require_leader)):
+def serve_admin(request: Request):
+    role = request.session.get("role")
+    if role != "leader":
+        return RedirectResponse(url="/login?tab=leader&error=admin_required", status_code=status.HTTP_303_SEE_OTHER)
     return FileResponse("admin.html")
 
 @app.get("/logo.png")
 def serve_logo():
     return FileResponse("logo.png")
 
-# Keep your existing service and checkin API routes below...
+# --- Service & Check-In Endpoints (MySQL) ---
+@app.get("/api/service/active")
+def get_active_service(db: Session = Depends(get_db)):
+    service = db.query(models.Service).filter(models.Service.is_active == True).first()
+    if not service:
+        service = models.Service(service_name="Sunday Celebration Service", is_active=True)
+        db.add(service)
+        db.commit()
+        db.refresh(service)
+    
+    return {
+        "id": service.id,
+        "service_name": service.service_name,
+        "name": service.service_name
+    }
+
+@app.get("/api/attendance/stats")
+def get_attendance_stats(service_id: int, db: Session = Depends(get_db)):
+    total = db.query(models.Attendance).filter(models.Attendance.service_id == service_id).count()
+    return {"total_checked_in": total}
+
+@app.get("/api/members/search")
+def search_members(q: str, service_id: int, db: Session = Depends(get_db)):
+    search_term = f"%{q}%"
+    members = db.query(models.Member).filter(
+        or_(
+            models.Member.first_name.ilike(search_term),
+            models.Member.last_name.ilike(search_term),
+            models.Member.phone.ilike(search_term)
+        )
+    ).limit(20).all()
+
+    checked_in = db.query(models.Attendance.member_id).filter(
+        models.Attendance.service_id == service_id
+    ).all()
+    checked_in_ids = {row[0] for row in checked_in}
+
+    return [
+        {
+            "id": m.id,
+            "first_name": m.first_name,
+            "last_name": m.last_name,
+            "phone": m.phone,
+            "department": m.department,
+            "is_checked_in": m.id in checked_in_ids
+        }
+        for m in members
+    ]
+
+@app.post("/api/attendance/checkin")
+def check_in(req: CheckInRequest, db: Session = Depends(get_db)):
+    existing = db.query(models.Attendance).filter(
+        models.Attendance.service_id == req.service_id,
+        models.Attendance.member_id == req.member_id
+    ).first()
+
+    if not existing:
+        attendance = models.Attendance(service_id=req.service_id, member_id=req.member_id)
+        db.add(attendance)
+        db.commit()
+
+    return {"status": "ok"}
+
+@app.post("/api/members/quick-register")
+def quick_register(req: QuickRegisterRequest, db: Session = Depends(get_db)):
+    new_member = models.Member(
+        first_name=req.first_name,
+        last_name=req.last_name,
+        phone=req.phone or None,
+        residential_address=req.residential_address or None,
+        department="First-Timer / Visitor"
+    )
+    db.add(new_member)
+    db.commit()
+    db.refresh(new_member)
+
+    attendance = models.Attendance(service_id=req.service_id, member_id=new_member.id)
+    db.add(attendance)
+    db.commit()
+
+    return {"status": "success", "member_id": new_member.id}
+
+# --- Leadership / Admin Endpoints (MySQL) ---
+@app.get("/api/admin/stats")
+def get_admin_stats(service_id: int, request: Request, db: Session = Depends(get_db)):
+    if request.session.get("role") != "leader":
+        raise HTTPException(status_code=403, detail="Leadership access required")
+
+    total_checked = db.query(models.Attendance).filter(models.Attendance.service_id == service_id).count()
+    total_members = db.query(models.Member).count()
+
+    return {
+        "total_checked_in": total_checked,
+        "total_members": total_members
+    }
+
+@app.get("/api/admin/members/search")
+def admin_member_search(q: str, request: Request, db: Session = Depends(get_db)):
+    if request.session.get("role") != "leader":
+        raise HTTPException(status_code=403, detail="Leadership access required")
+
+    search_term = f"%{q}%"
+    members = db.query(models.Member).filter(
+        or_(
+            models.Member.first_name.ilike(search_term),
+            models.Member.last_name.ilike(search_term),
+            models.Member.phone.ilike(search_term)
+        )
+    ).limit(20).all()
+
+    return [
+        {
+            "id": m.id,
+            "first_name": m.first_name,
+            "last_name": m.last_name,
+            "phone": m.phone,
+            "department": m.department,
+            "residential_address": m.residential_address
+        }
+        for m in members
+    ]
+
+@app.get("/api/admin/export/attendance")
+def export_attendance_csv(service_id: int, request: Request, db: Session = Depends(get_db)):
+    if request.session.get("role") != "leader":
+        return RedirectResponse(url="/login?error=admin_required", status_code=status.HTTP_303_SEE_OTHER)
+
+    records = db.query(models.Attendance, models.Member).join(
+        models.Member, models.Attendance.member_id == models.Member.id
+    ).filter(models.Attendance.service_id == service_id).all()
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(["First Name", "Last Name", "Phone", "Department", "Residential Address", "Checked In At"])
+
+    for att, mem in records:
+        writer.writerow([
+            mem.first_name,
+            mem.last_name,
+            mem.phone or "",
+            mem.department or "",
+            mem.residential_address or "",
+            att.checked_in_at.strftime("%Y-%m-%d %H:%M:%S") if att.checked_in_at else ""
+        ])
+
+    return Response(
+        content=output.getvalue(),
+        media_type="text/csv",
+        headers={"Content-Disposition": f"attachment; filename=cfcc_service_{service_id}_attendance.csv"}
+    )

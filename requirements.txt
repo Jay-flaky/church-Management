@@ -1,7 +1,9 @@
-fastapi==0.141.1
-uvicorn==0.52.4
-supabase==2.31.0
-python-multipart>=0.0.9
-itsdangerous>=2.1.2
-pydantic==2.13.5
-python-dotenv==1.2.3
+fastapi
+uvicorn
+sqlalchemy
+pymysql
+cryptography
+python-multipart
+itsdangerous
+pydantic
+python-dotenv

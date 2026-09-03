@@ -17,11 +17,10 @@
   <div id="sidebarBackdrop" onclick="toggleSidebar()" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-40 hidden md:hidden"></div>
 
   <aside id="sidebar" class="fixed md:static inset-y-0 left-0 z-50 w-64 bg-white border-r border-slate-200 flex flex-col justify-between p-4 -translate-x-full md:translate-x-0 transition-transform duration-200 ease-in-out shrink-0">
-    
     <div class="flex flex-col gap-6">
       <div class="flex items-center gap-3 px-2 py-1">
         <a href="/">
-          <img src="/logo.png" alt="CFCC Logo" class="h-12 w-auto object-contain" />
+          <img src="/logo.png" alt="CFCC Logo" class="h-12 w-auto object-contain" onerror="this.style.display='none'" />
         </a>
       </div>
 
@@ -63,7 +62,6 @@
   </aside>
 
   <div class="flex-1 flex flex-col min-w-0">
-    
     <header class="md:hidden w-full bg-white border-b border-slate-200 px-4 h-16 flex items-center justify-between sticky top-0 z-30">
       <div class="flex items-center gap-3">
         <button onclick="toggleSidebar()" class="p-2 text-slate-600 hover:bg-slate-100 rounded-lg">
@@ -71,13 +69,12 @@
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
           </svg>
         </button>
-        <img src="/logo.png" alt="CFCC Logo" class="h-8 w-auto object-contain" />
+        <img src="/logo.png" alt="CFCC Logo" class="h-8 w-auto object-contain" onerror="this.style.display='none'" />
       </div>
       <a href="/logout" class="text-xs font-bold text-rose-600 bg-rose-50 px-3 py-1.5 rounded-lg">Log Out</a>
     </header>
 
     <main class="flex-1 max-w-2xl w-full mx-auto p-4 sm:p-8 flex flex-col items-center gap-6">
-
       <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-semibold shadow-xs">
         <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
         <span id="serviceTitle">Loading Service...</span>
@@ -111,7 +108,7 @@
             autocomplete="off"
             class="w-full py-4 pl-11 pr-12 text-base rounded-2xl bg-white border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10 transition shadow-xs"
           />
-          <button id="clearBtn" class="hidden absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-lg">✕</button>
+          <button id="clearBtn" onclick="clearSearch()" class="hidden absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-lg">✕</button>
         </div>
 
         <div class="flex gap-2">
@@ -125,3 +122,229 @@
         <div class="text-center py-10 bg-white border border-dashed border-slate-200 rounded-2xl">
           <p class="text-sm font-medium text-slate-400">Search for a member above to check in</p>
         </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Register Visitor Modal -->
+  <div id="registerModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50 hidden">
+    <div class="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl flex flex-col gap-5">
+      <div class="flex justify-between items-center">
+        <div>
+          <h3 class="text-xl font-bold text-slate-900">New Visitor Registration</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Quickly register and check in a newcomer</p>
+        </div>
+        <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
+      </div>
+
+      <form onsubmit="submitRegistration(event)" class="flex flex-col gap-4">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">First Name *</label>
+            <input type="text" id="regFirstName" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/10">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Last Name *</label>
+            <input type="text" id="regLastName" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/10">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Phone Number</label>
+          <input type="tel" id="regPhone" placeholder="024XXXXXXX" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/10">
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Residential Address</label>
+          <input type="text" id="regAddress" placeholder="e.g. Community 4, Tema" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/10">
+        </div>
+
+        <div class="flex gap-3 mt-2">
+          <button type="button" onclick="closeModal()" class="flex-1 py-3 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition">Cancel</button>
+          <button type="submit" id="submitBtn" class="flex-1 py-3 rounded-xl bg-blue-600 text-white font-bold text-sm hover:bg-blue-700 transition">Save & Check In</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    let currentServiceId = null;
+    let searchDebounceTimer = null;
+
+    function toggleSidebar() {
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('sidebarBackdrop');
+      sidebar.classList.toggle('-translate-x-full');
+      backdrop.classList.toggle('hidden');
+    }
+
+    function openModal() {
+      const modal = document.getElementById('registerModal');
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function closeModal() {
+      const modal = document.getElementById('registerModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    async function loadActiveService() {
+      try {
+        const res = await fetch('/api/service/active');
+        if (!res.ok) throw new Error('Could not fetch active service');
+        const data = await res.json();
+        
+        currentServiceId = data.id;
+        document.getElementById('serviceTitle').textContent = data.service_name || data.name || "Sunday Celebration Service";
+        loadStats();
+      } catch (err) {
+        console.error("Service error:", err);
+        document.getElementById('serviceTitle').textContent = "Sunday Service (Offline)";
+      }
+    }
+
+    async function loadStats() {
+      if (!currentServiceId) return;
+      try {
+        const res = await fetch(`/api/attendance/stats?service_id=${currentServiceId}`);
+        const data = await res.json();
+        document.getElementById('counter').textContent = data.total_checked_in || 0;
+      } catch (err) {
+        console.error("Stats error:", err);
+      }
+    }
+
+    const searchInput = document.getElementById('searchInput');
+    const clearBtn = document.getElementById('clearBtn');
+    const resultsList = document.getElementById('resultsList');
+
+    searchInput.addEventListener('input', (e) => {
+      const q = e.target.value.trim();
+      clearBtn.classList.toggle('hidden', q.length === 0);
+
+      clearTimeout(searchDebounceTimer);
+      if (q.length === 0) {
+        resultsList.innerHTML = `
+          <div class="text-center py-10 bg-white border border-dashed border-slate-200 rounded-2xl">
+            <p class="text-sm font-medium text-slate-400">Search for a member above to check in</p>
+          </div>
+        `;
+        return;
+      }
+
+      searchDebounceTimer = setTimeout(() => searchMembers(q), 250);
+    });
+
+    function clearSearch() {
+      searchInput.value = '';
+      clearBtn.classList.add('hidden');
+      searchInput.focus();
+      resultsList.innerHTML = `
+        <div class="text-center py-10 bg-white border border-dashed border-slate-200 rounded-2xl">
+          <p class="text-sm font-medium text-slate-400">Search for a member above to check in</p>
+        </div>
+      `;
+    }
+
+    async function searchMembers(query) {
+      if (!currentServiceId) return;
+      try {
+        const res = await fetch(`/api/members/search?q=${encodeURIComponent(query)}&service_id=${currentServiceId}`);
+        const members = await res.json();
+
+        if (members.length === 0) {
+          resultsList.innerHTML = `
+            <div class="text-center py-8 bg-white border border-slate-200 rounded-2xl">
+              <p class="text-sm font-medium text-slate-500">No member found matching "${query}"</p>
+              <button onclick="openModal()" class="mt-2 text-xs font-bold text-blue-600 hover:underline">+ Register as New Visitor</button>
+            </div>
+          `;
+          return;
+        }
+
+        resultsList.innerHTML = members.map(m => `
+          <div class="bg-white border border-slate-200 p-4 rounded-2xl flex items-center justify-between gap-3 shadow-xs">
+            <div>
+              <p class="font-bold text-slate-900">${m.first_name} ${m.last_name}</p>
+              <p class="text-xs text-slate-500">${m.phone || 'No phone'} • <span class="text-blue-600">${m.department}</span></p>
+            </div>
+            ${m.is_checked_in 
+              ? `<span class="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-200 flex items-center gap-1.5">✓ Checked In</span>`
+              : `<button onclick="checkInMember(${m.id})" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition shadow-xs">Check In</button>`
+            }
+          </div>
+        `).join('');
+      } catch (err) {
+        console.error("Search error:", err);
+      }
+    }
+
+    async function checkInMember(memberId) {
+      if (!currentServiceId) return;
+      try {
+        const res = await fetch('/api/attendance/checkin', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ service_id: currentServiceId, member_id: memberId })
+        });
+        if (res.ok) {
+          searchMembers(searchInput.value.trim());
+          loadStats();
+        }
+      } catch (err) {
+        console.error("Check-in error:", err);
+      }
+    }
+
+    async function submitRegistration(event) {
+      event.preventDefault();
+      if (!currentServiceId) {
+        alert("Active service not loaded yet. Please wait a moment.");
+        return;
+      }
+
+      const submitBtn = document.getElementById('submitBtn');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Saving...';
+
+      const payload = {
+        first_name: document.getElementById('regFirstName').value.trim(),
+        last_name: document.getElementById('regLastName').value.trim(),
+        phone: document.getElementById('regPhone').value.trim() || null,
+        residential_address: document.getElementById('regAddress').value.trim() || null,
+        service_id: currentServiceId
+      };
+
+      try {
+        const res = await fetch('/api/members/quick-register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        if (res.ok) {
+          closeModal();
+          document.getElementById('regFirstName').value = '';
+          document.getElementById('regLastName').value = '';
+          document.getElementById('regPhone').value = '';
+          document.getElementById('regAddress').value = '';
+          loadStats();
+          alert("Visitor registered and checked in successfully!");
+        } else {
+          alert("Registration failed. Please try again.");
+        }
+      } catch (err) {
+        console.error("Registration error:", err);
+        alert("Network error while submitting.");
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Save & Check In';
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadActiveService();
+    });
+  </script>
+</body>
+</html>
