@@ -133,23 +133,43 @@ def search_members(q: str, service_id: int, db: Session = Depends(get_db)):
         for m in members
     ]
 
+# Roster & Full Directory Endpoint for the Usher/Leader Modal
+@app.get("/api/members/roster")
+def get_service_roster(service_id: int, db: Session = Depends(get_db)):
+    members = db.query(models.Member).order_by(models.Member.first_name.asc()).all()
+    checked_in = db.query(models.Attendance.member_id).filter(
+        models.Attendance.service_id == service_id
+    ).all()
+    checked_in_ids = {row[0] for row in checked_in}
+
+    return [
+        {
+            "id": m.id,
+            "first_name": m.first_name,
+            "last_name": m.last_name,
+            "phone": m.phone,
+            "person_type": m.person_type,
+            "category": m.category,
+            "residential_address": m.residential_address,
+            "is_checked_in": m.id in checked_in_ids
+        }
+        for m in members
+    ]
+
 # 1. Toggle Attendance (Deduplicated Check & Uncheck)
 @app.post("/api/attendance/toggle")
 def toggle_attendance(req: CheckInRequest, db: Session = Depends(get_db)):
-    # Grab all existing records for this member and service to catch existing duplicates
     records = db.query(models.Attendance).filter(
         models.Attendance.service_id == req.service_id,
         models.Attendance.member_id == req.member_id
     ).all()
 
     if records:
-        # If any record exists, remove all to uncheck cleanly
         for r in records:
             db.delete(r)
         db.commit()
         return {"status": "unmarked", "is_checked_in": False, "member_id": req.member_id}
     else:
-        # If none exist, insert exactly one
         new_attendance = models.Attendance(service_id=req.service_id, member_id=req.member_id)
         db.add(new_attendance)
         try:
