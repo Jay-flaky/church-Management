@@ -3,7 +3,6 @@ uvicorn
 sqlalchemy
 pymysql
 cryptography
-python-multipart
 itsdangerous
-pydantic
+python-multipart
 python-dotenv
