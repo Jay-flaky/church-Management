@@ -7,7 +7,8 @@ from fastapi.responses import HTMLResponse, RedirectResponse, FileResponse, Resp
 from pydantic import BaseModel
 from starlette.middleware.sessions import SessionMiddleware
 from sqlalchemy.orm import Session
-from sqlalchemy import or_
+from sqlalchemy import or_, func
+from sqlalchemy.exc import IntegrityError
 
 from database import engine, get_db, Base
 import models
@@ -132,22 +133,29 @@ def search_members(q: str, service_id: int, db: Session = Depends(get_db)):
         for m in members
     ]
 
-# 1. Toggle Attendance (Check & Uncheck)
+# 1. Toggle Attendance (Deduplicated Check & Uncheck)
 @app.post("/api/attendance/toggle")
 def toggle_attendance(req: CheckInRequest, db: Session = Depends(get_db)):
-    record = db.query(models.Attendance).filter(
+    # Grab all existing records for this member and service to catch existing duplicates
+    records = db.query(models.Attendance).filter(
         models.Attendance.service_id == req.service_id,
         models.Attendance.member_id == req.member_id
-    ).first()
+    ).all()
 
-    if record:
-        db.delete(record)
+    if records:
+        # If any record exists, remove all to uncheck cleanly
+        for r in records:
+            db.delete(r)
         db.commit()
         return {"status": "unmarked", "is_checked_in": False, "member_id": req.member_id}
     else:
+        # If none exist, insert exactly one
         new_attendance = models.Attendance(service_id=req.service_id, member_id=req.member_id)
         db.add(new_attendance)
-        db.commit()
+        try:
+            db.commit()
+        except IntegrityError:
+            db.rollback()
         return {"status": "marked", "is_checked_in": True, "member_id": req.member_id}
 
 # Standard check-in retained for backwards compatibility
@@ -161,17 +169,57 @@ def check_in(req: CheckInRequest, db: Session = Depends(get_db)):
     if not existing:
         attendance = models.Attendance(service_id=req.service_id, member_id=req.member_id)
         db.add(attendance)
-        db.commit()
+        try:
+            db.commit()
+        except IntegrityError:
+            db.rollback()
 
     return {"status": "ok"}
 
-# 2. Quick Register with Dropdown Fields
+# 2. Quick Register with Member & Attendance De-duplication
 @app.post("/api/members/quick-register")
 def quick_register(req: QuickRegisterRequest, db: Session = Depends(get_db)):
+    clean_first = req.first_name.strip()
+    clean_last = req.last_name.strip()
+    clean_phone = req.phone.strip() if req.phone else None
+
+    # Step 1: Look up existing member by phone or normalized full name
+    existing_member = None
+    if clean_phone:
+        existing_member = db.query(models.Member).filter(models.Member.phone == clean_phone).first()
+
+    if not existing_member:
+        existing_member = db.query(models.Member).filter(
+            func.lower(models.Member.first_name) == clean_first.lower(),
+            func.lower(models.Member.last_name) == clean_last.lower()
+        ).first()
+
+    # Step 2: Handle existing member
+    if existing_member:
+        attendance_exists = db.query(models.Attendance).filter(
+            models.Attendance.service_id == req.service_id,
+            models.Attendance.member_id == existing_member.id
+        ).first()
+
+        if not attendance_exists:
+            attendance = models.Attendance(service_id=req.service_id, member_id=existing_member.id)
+            db.add(attendance)
+            try:
+                db.commit()
+            except IntegrityError:
+                db.rollback()
+
+        return {
+            "status": "already_exists",
+            "message": f"{existing_member.first_name} {existing_member.last_name} already exists and has been marked present!",
+            "member_id": existing_member.id
+        }
+
+    # Step 3: Insert new member
     new_member = models.Member(
-        first_name=req.first_name.strip(),
-        last_name=req.last_name.strip(),
-        phone=req.phone.strip() if req.phone else None,
+        first_name=clean_first,
+        last_name=clean_last,
+        phone=clean_phone,
         residential_address=req.residential_address.strip() if req.residential_address else None,
         person_type=req.person_type,
         category=req.category
@@ -180,13 +228,17 @@ def quick_register(req: QuickRegisterRequest, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(new_member)
 
-    # Immediately mark present upon creation
+    # Step 4: Add single attendance record
     attendance = models.Attendance(service_id=req.service_id, member_id=new_member.id)
     db.add(attendance)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
 
     return {
         "status": "success",
+        "message": f"{new_member.first_name} {new_member.last_name} registered and checked in successfully!",
         "member_id": new_member.id,
         "first_name": new_member.first_name,
         "last_name": new_member.last_name,
