@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Text, Boolean, DateTime, ForeignKey, UniqueConstraint
+from sqlalchemy import Column, Integer, String, Text, Boolean, DateTime, ForeignKey, UniqueConstraint, Enum
 from sqlalchemy.orm import relationship
 from datetime import datetime
 from database import Base
@@ -20,8 +20,34 @@ class Member(Base):
     first_name = Column(String(100), nullable=False)
     last_name = Column(String(100), nullable=False)
     phone = Column(String(30), nullable=True)
-    department = Column(String(100), default="General Member")
     residential_address = Column(Text, nullable=True)
+
+    # --- New Status & Category Fields ---
+    person_type = Column(
+        Enum("Member", "Visitor", name="person_type_enum"),
+        default="Member",
+        nullable=False
+    )
+    category = Column(
+        Enum(
+            "Pastor",
+            "Pastor's Wife",
+            "Deacon / Deaconess",
+            "Elder",
+            "Usher",
+            "Youth",
+            "Men",
+            "Women",
+            "Choir",
+            "Children",
+            "General",
+            name="category_enum"
+        ),
+        default="General",
+        nullable=False
+    )
+    # ------------------------------------
+
     created_at = Column(DateTime, default=datetime.utcnow)
 
     attendances = relationship("Attendance", back_populates="member")

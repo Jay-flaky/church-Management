@@ -32,6 +32,8 @@ class QuickRegisterRequest(BaseModel):
     last_name: str
     phone: Optional[str] = None
     residential_address: Optional[str] = None
+    person_type: str = "Member"  # "Member" or "Visitor"
+    category: str = "General"    # "Pastor", "Usher", "Youth", etc.
     service_id: int
 
 class CheckInRequest(BaseModel):
@@ -55,7 +57,7 @@ def login(request: Request, access_code: str = Form(...), login_type: str = Form
     request.session["role"] = user_data["role"]
     if user_data["role"] == "leader":
         return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
-    return RedirectResponse(url="/" , status_code=status.HTTP_303_SEE_OTHER)
+    return RedirectResponse(url="/", status_code=status.HTTP_303_SEE_OTHER)
 
 @app.get("/logout")
 def logout(request: Request):
@@ -123,12 +125,32 @@ def search_members(q: str, service_id: int, db: Session = Depends(get_db)):
             "first_name": m.first_name,
             "last_name": m.last_name,
             "phone": m.phone,
-            "department": m.department,
+            "person_type": m.person_type,
+            "category": m.category,
             "is_checked_in": m.id in checked_in_ids
         }
         for m in members
     ]
 
+# 1. Toggle Attendance (Check & Uncheck)
+@app.post("/api/attendance/toggle")
+def toggle_attendance(req: CheckInRequest, db: Session = Depends(get_db)):
+    record = db.query(models.Attendance).filter(
+        models.Attendance.service_id == req.service_id,
+        models.Attendance.member_id == req.member_id
+    ).first()
+
+    if record:
+        db.delete(record)
+        db.commit()
+        return {"status": "unmarked", "is_checked_in": False, "member_id": req.member_id}
+    else:
+        new_attendance = models.Attendance(service_id=req.service_id, member_id=req.member_id)
+        db.add(new_attendance)
+        db.commit()
+        return {"status": "marked", "is_checked_in": True, "member_id": req.member_id}
+
+# Standard check-in retained for backwards compatibility
 @app.post("/api/attendance/checkin")
 def check_in(req: CheckInRequest, db: Session = Depends(get_db)):
     existing = db.query(models.Attendance).filter(
@@ -143,24 +165,34 @@ def check_in(req: CheckInRequest, db: Session = Depends(get_db)):
 
     return {"status": "ok"}
 
+# 2. Quick Register with Dropdown Fields
 @app.post("/api/members/quick-register")
 def quick_register(req: QuickRegisterRequest, db: Session = Depends(get_db)):
     new_member = models.Member(
-        first_name=req.first_name,
-        last_name=req.last_name,
-        phone=req.phone or None,
-        residential_address=req.residential_address or None,
-        department="First-Timer / Visitor"
+        first_name=req.first_name.strip(),
+        last_name=req.last_name.strip(),
+        phone=req.phone.strip() if req.phone else None,
+        residential_address=req.residential_address.strip() if req.residential_address else None,
+        person_type=req.person_type,
+        category=req.category
     )
     db.add(new_member)
     db.commit()
     db.refresh(new_member)
 
+    # Immediately mark present upon creation
     attendance = models.Attendance(service_id=req.service_id, member_id=new_member.id)
     db.add(attendance)
     db.commit()
 
-    return {"status": "success", "member_id": new_member.id}
+    return {
+        "status": "success",
+        "member_id": new_member.id,
+        "first_name": new_member.first_name,
+        "last_name": new_member.last_name,
+        "person_type": new_member.person_type,
+        "category": new_member.category
+    }
 
 # --- Leadership / Admin Endpoints (MySQL) ---
 @app.get("/api/admin/stats")
@@ -196,7 +228,8 @@ def admin_member_search(q: str, request: Request, db: Session = Depends(get_db))
             "first_name": m.first_name,
             "last_name": m.last_name,
             "phone": m.phone,
-            "department": m.department,
+            "person_type": m.person_type,
+            "category": m.category,
             "residential_address": m.residential_address
         }
         for m in members
@@ -213,14 +246,15 @@ def export_attendance_csv(service_id: int, request: Request, db: Session = Depen
 
     output = io.StringIO()
     writer = csv.writer(output)
-    writer.writerow(["First Name", "Last Name", "Phone", "Department", "Residential Address", "Checked In At"])
+    writer.writerow(["First Name", "Last Name", "Phone", "Type", "Category", "Residential Address", "Checked In At"])
 
     for att, mem in records:
         writer.writerow([
             mem.first_name,
             mem.last_name,
             mem.phone or "",
-            mem.department or "",
+            mem.person_type or "",
+            mem.category or "",
             mem.residential_address or "",
             att.checked_in_at.strftime("%Y-%m-%d %H:%M:%S") if att.checked_in_at else ""
         ])

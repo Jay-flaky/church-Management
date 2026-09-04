@@ -43,7 +43,7 @@
           <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/>
           </svg>
-          <span>Register Visitor</span>
+          <span>Quick Register</span>
         </button>
       </nav>
     </div>
@@ -86,7 +86,7 @@
           <span class="text-blue-600">Attendance Portal</span>
         </h1>
         <p class="text-sm text-slate-500 max-w-sm">
-          Quick check-in for registered members and registration for first-time visitors.
+          Quick search, check/uncheck members, and register newcomers on the fly.
         </p>
 
         <div class="mt-2 inline-flex items-center gap-3 px-5 py-2.5 bg-white border border-slate-200 rounded-2xl shadow-xs">
@@ -104,7 +104,7 @@
           <input
             type="text"
             id="searchInput"
-            placeholder="Search member by name or phone..."
+            placeholder="Search by name or phone..."
             autocomplete="off"
             class="w-full py-4 pl-11 pr-12 text-base rounded-2xl bg-white border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10 transition shadow-xs"
           />
@@ -113,26 +113,26 @@
 
         <div class="flex gap-2">
           <button onclick="openModal()" class="flex-1 py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl shadow-md shadow-blue-500/15 flex items-center justify-center gap-2 transition active:scale-[0.98]">
-            <span>+</span> Register New Visitor
+            <span>+</span> Quick Register Person
           </button>
         </div>
       </div>
 
       <div id="resultsList" class="w-full flex flex-col gap-3">
         <div class="text-center py-10 bg-white border border-dashed border-slate-200 rounded-2xl">
-          <p class="text-sm font-medium text-slate-400">Search for a member above to check in</p>
+          <p class="text-sm font-medium text-slate-400">Search for a member above to check in or uncheck</p>
         </div>
       </div>
     </main>
   </div>
 
-  <!-- Register Visitor Modal -->
+  <!-- Quick Register Modal -->
   <div id="registerModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50 hidden">
-    <div class="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl flex flex-col gap-5">
+    <div class="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl flex flex-col gap-5 max-h-[90vh] overflow-y-auto">
       <div class="flex justify-between items-center">
         <div>
-          <h3 class="text-xl font-bold text-slate-900">New Visitor Registration</h3>
-          <p class="text-xs text-slate-500 mt-0.5">Quickly register and check in a newcomer</p>
+          <h3 class="text-xl font-bold text-slate-900">Quick Registration</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Register and immediately mark present for this service</p>
         </div>
         <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
       </div>
@@ -146,6 +146,33 @@
           <div>
             <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Last Name *</label>
             <input type="text" id="regLastName" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/10">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Person Type *</label>
+            <select id="regPersonType" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/10 bg-white">
+              <option value="Member">Member</option>
+              <option value="Visitor" selected>Visitor</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Category / Group *</label>
+            <select id="regCategory" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/10 bg-white">
+              <option value="General" selected>General</option>
+              <option value="Pastor">Pastor</option>
+              <option value="Pastor's Wife">Pastor's Wife</option>
+              <option value="Deacon / Deaconess">Deacon / Deaconess</option>
+              <option value="Elder">Elder</option>
+              <option value="Usher">Usher</option>
+              <option value="Youth">Youth</option>
+              <option value="Men">Men</option>
+              <option value="Women">Women</option>
+              <option value="Choir">Choir</option>
+              <option value="Children">Children</option>
+            </select>
           </div>
         </div>
 
@@ -226,7 +253,7 @@
       if (q.length === 0) {
         resultsList.innerHTML = `
           <div class="text-center py-10 bg-white border border-dashed border-slate-200 rounded-2xl">
-            <p class="text-sm font-medium text-slate-400">Search for a member above to check in</p>
+            <p class="text-sm font-medium text-slate-400">Search for a member above to check in or uncheck</p>
           </div>
         `;
         return;
@@ -241,7 +268,7 @@
       searchInput.focus();
       resultsList.innerHTML = `
         <div class="text-center py-10 bg-white border border-dashed border-slate-200 rounded-2xl">
-          <p class="text-sm font-medium text-slate-400">Search for a member above to check in</p>
+          <p class="text-sm font-medium text-slate-400">Search for a member above to check in or uncheck</p>
         </div>
       `;
     }
@@ -255,8 +282,8 @@
         if (members.length === 0) {
           resultsList.innerHTML = `
             <div class="text-center py-8 bg-white border border-slate-200 rounded-2xl">
-              <p class="text-sm font-medium text-slate-500">No member found matching "${query}"</p>
-              <button onclick="openModal()" class="mt-2 text-xs font-bold text-blue-600 hover:underline">+ Register as New Visitor</button>
+              <p class="text-sm font-medium text-slate-500">No one found matching "${query}"</p>
+              <button onclick="openModal()" class="mt-2 text-xs font-bold text-blue-600 hover:underline">+ Register Person</button>
             </div>
           `;
           return;
@@ -265,13 +292,27 @@
         resultsList.innerHTML = members.map(m => `
           <div class="bg-white border border-slate-200 p-4 rounded-2xl flex items-center justify-between gap-3 shadow-xs">
             <div>
-              <p class="font-bold text-slate-900">${m.first_name} ${m.last_name}</p>
-              <p class="text-xs text-slate-500">${m.phone || 'No phone'} • <span class="text-blue-600">${m.department}</span></p>
+              <div class="flex items-center gap-2">
+                <p class="font-bold text-slate-900">${m.first_name} ${m.last_name}</p>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${m.person_type === 'Visitor' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'}">
+                  ${m.person_type || 'Member'}
+                </span>
+              </div>
+              <p class="text-xs text-slate-500 mt-0.5">${m.phone || 'No phone'} • <span class="text-blue-600 font-medium">${m.category || 'General'}</span></p>
             </div>
-            ${m.is_checked_in 
-              ? `<span class="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-200 flex items-center gap-1.5">✓ Checked In</span>`
-              : `<button onclick="checkInMember(${m.id})" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition shadow-xs">Check In</button>`
-            }
+
+            <button 
+              onclick="toggleAttendance(${m.id})" 
+              class="px-3.5 py-2 rounded-xl text-xs font-bold transition shadow-xs flex items-center gap-1.5 ${
+                m.is_checked_in 
+                  ? 'bg-emerald-50 hover:bg-rose-50 text-emerald-700 hover:text-rose-600 border border-emerald-200 hover:border-rose-200 group' 
+                  : 'bg-blue-600 hover:bg-blue-700 text-white'
+              }">
+              ${m.is_checked_in 
+                ? `<span class="group-hover:hidden">✓ Present</span><span class="hidden group-hover:inline">✕ Uncheck</span>` 
+                : `Check In`
+              }
+            </button>
           </div>
         `).join('');
       } catch (err) {
@@ -279,10 +320,10 @@
       }
     }
 
-    async function checkInMember(memberId) {
+    async function toggleAttendance(memberId) {
       if (!currentServiceId) return;
       try {
-        const res = await fetch('/api/attendance/checkin', {
+        const res = await fetch('/api/attendance/toggle', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ service_id: currentServiceId, member_id: memberId })
@@ -292,7 +333,7 @@
           loadStats();
         }
       } catch (err) {
-        console.error("Check-in error:", err);
+        console.error("Toggle error:", err);
       }
     }
 
@@ -312,6 +353,8 @@
         last_name: document.getElementById('regLastName').value.trim(),
         phone: document.getElementById('regPhone').value.trim() || null,
         residential_address: document.getElementById('regAddress').value.trim() || null,
+        person_type: document.getElementById('regPersonType').value,
+        category: document.getElementById('regCategory').value,
         service_id: currentServiceId
       };
 
@@ -328,10 +371,16 @@
           document.getElementById('regLastName').value = '';
           document.getElementById('regPhone').value = '';
           document.getElementById('regAddress').value = '';
+          document.getElementById('regPersonType').value = 'Visitor';
+          document.getElementById('regCategory').value = 'General';
+          
           loadStats();
-          alert("Visitor registered and checked in successfully!");
+          if (searchInput.value.trim()) {
+            searchMembers(searchInput.value.trim());
+          }
+          alert("Person registered and checked in successfully!");
         } else {
-          alert("Registration failed. Please try again.");
+          alert("Registration failed. Please verify the details and try again.");
         }
       } catch (err) {
         console.error("Registration error:", err);
