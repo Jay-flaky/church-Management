@@ -36,8 +36,6 @@ class Member(Base):
             "Elder",
             "Usher",
             "Youth",
-            "Men",
-            "Women",
             "Choir",
             "Children",
             "General",
@@ -45,6 +43,7 @@ class Member(Base):
         ),
         default="General",
         nullable=False
+   
     )
     # ------------------------------------
 
