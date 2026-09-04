@@ -105,13 +105,10 @@ def serve_home(request: Request):
 @app.get("/admin")
 def serve_admin(request: Request):
     role = request.session.get("role")
+    # Redirect ushers cleanly back to the home portal instead of throwing a JSON error
+    if role == "usher":
+        return RedirectResponse(url="/?error=admin_restricted", status_code=status.HTTP_303_SEE_OTHER)
     if role != "leader":
-        # If logged in as usher, show a 403 page rather than kicking to /login
-        if role == "usher":
-            raise HTTPException(
-                status_code=403, 
-                detail="Dashboard access is restricted to Leadership / Pastors. Return to Usher Check-In."
-            )
         return RedirectResponse(url="/login?tab=leader&error=admin_required", status_code=status.HTTP_303_SEE_OTHER)
     return no_cache_file("admin.html")
 
