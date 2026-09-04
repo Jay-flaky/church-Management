@@ -20,12 +20,26 @@ app = FastAPI(title="CFCC Attendance Portal")
 
 # Session Cookie Configuration
 SECRET_KEY = os.getenv("SESSION_SECRET", "cfcc-super-secret-church-key-2026")
-app.add_middleware(SessionMiddleware, secret_key=SECRET_KEY, max_age=14 * 86400)
+app.add_middleware(
+    SessionMiddleware, 
+    secret_key=SECRET_KEY, 
+    max_age=14 * 86400,
+    same_site="lax",
+    https_only=False
+)
 
 CREDENTIALS = {
     "usher": {"password": "usher123@cfcc", "role": "usher"},
     "leader": {"password": "pastor123@cfcc", "role": "leader"}
 }
+
+# Helper to prevent browser caching on authenticated pages (bfcache fix)
+def no_cache_file(path: str) -> FileResponse:
+    res = FileResponse(path)
+    res.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    res.headers["Pragma"] = "no-cache"
+    res.headers["Expires"] = "0"
+    return res
 
 # --- Pydantic Models ---
 class QuickRegisterRequest(BaseModel):
@@ -43,8 +57,14 @@ class CheckInRequest(BaseModel):
 
 # --- Authentication & Page Routes ---
 @app.get("/login", response_class=HTMLResponse)
-def serve_login():
-    return FileResponse("login.html")
+def serve_login(request: Request):
+    # If already logged in, redirect directly to appropriate dashboard
+    role = request.session.get("role")
+    if role == "leader":
+        return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
+    if role == "usher":
+        return RedirectResponse(url="/", status_code=status.HTTP_303_SEE_OTHER)
+    return no_cache_file("login.html")
 
 @app.post("/api/auth/login")
 def login(request: Request, access_code: str = Form(...), login_type: str = Form(...)):
@@ -63,21 +83,37 @@ def login(request: Request, access_code: str = Form(...), login_type: str = Form
 @app.get("/logout")
 def logout(request: Request):
     request.session.clear()
-    return RedirectResponse(url="/login", status_code=status.HTTP_303_SEE_OTHER)
+    res = RedirectResponse(url="/login", status_code=status.HTTP_303_SEE_OTHER)
+    res.delete_cookie("session")
+    res.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    return res
+
+@app.get("/api/auth/me")
+def get_current_user(request: Request):
+    role = request.session.get("role")
+    if not role:
+        return {"authenticated": False, "role": None}
+    return {"authenticated": True, "role": role}
 
 @app.get("/")
 def serve_home(request: Request):
     role = request.session.get("role")
     if role not in ["usher", "leader"]:
         return RedirectResponse(url="/login?error=unauthorized", status_code=status.HTTP_303_SEE_OTHER)
-    return FileResponse("index.html")
+    return no_cache_file("index.html")
 
 @app.get("/admin")
 def serve_admin(request: Request):
     role = request.session.get("role")
     if role != "leader":
+        # If logged in as usher, show a 403 page rather than kicking to /login
+        if role == "usher":
+            raise HTTPException(
+                status_code=403, 
+                detail="Dashboard access is restricted to Leadership / Pastors. Return to Usher Check-In."
+            )
         return RedirectResponse(url="/login?tab=leader&error=admin_required", status_code=status.HTTP_303_SEE_OTHER)
-    return FileResponse("admin.html")
+    return no_cache_file("admin.html")
 
 @app.get("/logo.png")
 def serve_logo():
@@ -133,7 +169,6 @@ def search_members(q: str, service_id: int, db: Session = Depends(get_db)):
         for m in members
     ]
 
-# Roster & Full Directory Endpoint for the Usher/Leader Modal
 @app.get("/api/members/roster")
 def get_service_roster(service_id: int, db: Session = Depends(get_db)):
     members = db.query(models.Member).order_by(models.Member.first_name.asc()).all()
@@ -178,7 +213,6 @@ def toggle_attendance(req: CheckInRequest, db: Session = Depends(get_db)):
             db.rollback()
         return {"status": "marked", "is_checked_in": True, "member_id": req.member_id}
 
-# Standard check-in retained for backwards compatibility
 @app.post("/api/attendance/checkin")
 def check_in(req: CheckInRequest, db: Session = Depends(get_db)):
     existing = db.query(models.Attendance).filter(

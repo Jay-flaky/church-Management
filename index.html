@@ -1,3 +1,8 @@
+window.addEventListener('pageshow', function (event) {
+  if (event.persisted) {
+    window.location.reload();
+  }
+});
 <!DOCTYPE html>
 <html lang="en">
 <head>
