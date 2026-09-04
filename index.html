@@ -45,6 +45,14 @@
           </svg>
           <span>Quick Register</span>
         </button>
+
+        <!-- Attendance Roster & Member Directory Button -->
+        <button onclick="openDirectoryModal()" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 hover:text-slate-900 transition text-left">
+          <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
+          </svg>
+          <span>Members & Roll</span>
+        </button>
       </nav>
     </div>
 
@@ -112,9 +120,13 @@
           <button id="clearBtn" onclick="clearSearch()" class="hidden absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-lg">✕</button>
         </div>
 
-        <div class="flex gap-2">
-          <button onclick="openModal()" class="flex-1 py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl shadow-md shadow-blue-500/15 flex items-center justify-center gap-2 transition active:scale-[0.98]">
-            <span>+</span> Quick Register Person
+        <!-- Prominent Dual Action Buttons on Main Screen -->
+        <div class="flex gap-2 w-full">
+          <button onclick="openModal()" class="flex-1 py-3 px-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm rounded-xl shadow-md shadow-blue-500/15 flex items-center justify-center gap-1.5 transition active:scale-[0.98]">
+            <span>+</span> Register Person
+          </button>
+          <button onclick="openDirectoryModal()" class="flex-1 py-3 px-3 bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 font-bold text-xs sm:text-sm rounded-xl shadow-xs flex items-center justify-center gap-1.5 transition active:scale-[0.98]">
+            <span>📋</span> View Roll / List
           </button>
         </div>
       </div>
@@ -125,6 +137,43 @@
         </div>
       </div>
     </main>
+  </div>
+
+  <!-- Directory & Attendance Roll Modal -->
+  <div id="directoryModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50 hidden">
+    <div class="bg-white rounded-3xl p-6 sm:p-7 max-w-xl w-full shadow-2xl flex flex-col gap-4 max-h-[90vh]">
+      <div class="flex justify-between items-center pb-2 border-b border-slate-100">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">Members & Attendance Roll</h3>
+          <p class="text-xs text-slate-500">Live roster of checked-in attendees and full directory</p>
+        </div>
+        <button type="button" onclick="closeDirectoryModal()" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
+      </div>
+
+      <!-- Tabs -->
+      <div class="flex gap-2 bg-slate-100 p-1 rounded-xl">
+        <button id="tabCheckedIn" onclick="switchDirectoryTab('checked_in')" class="flex-1 py-2 text-xs font-bold rounded-lg bg-white shadow-xs text-blue-600 transition">
+          Checked In (<span id="checkedInTabCount">0</span>)
+        </button>
+        <button id="tabAllMembers" onclick="switchDirectoryTab('all')" class="flex-1 py-2 text-xs font-bold rounded-lg text-slate-600 transition">
+          All Profiles (<span id="allMembersTabCount">0</span>)
+        </button>
+      </div>
+
+      <!-- Search in directory -->
+      <input 
+        type="text" 
+        id="directorySearch" 
+        placeholder="Filter roll by name, phone, or category..." 
+        oninput="filterDirectoryList()"
+        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-blue-600 shadow-xs"
+      />
+
+      <!-- Scrollable Profiles List -->
+      <div id="directoryListContainer" class="overflow-y-auto max-h-[50vh] flex flex-col gap-2.5 pr-1">
+        <div class="text-center py-8 text-xs text-slate-400">Loading directory records...</div>
+      </div>
+    </div>
   </div>
 
   <!-- Quick Register Modal -->
@@ -196,6 +245,8 @@
   <script>
     let currentServiceId = null;
     let searchDebounceTimer = null;
+    let allRosterData = [];
+    let currentDirectoryTab = 'checked_in';
 
     function toggleSidebar() {
       const sidebar = document.getElementById('sidebar');
@@ -211,6 +262,19 @@
 
     function closeModal() {
       const modal = document.getElementById('registerModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function openDirectoryModal() {
+      const modal = document.getElementById('directoryModal');
+      if (modal) {
+        modal.classList.remove('hidden');
+        loadRoster();
+      }
+    }
+
+    function closeDirectoryModal() {
+      const modal = document.getElementById('directoryModal');
       if (modal) modal.classList.add('hidden');
     }
 
@@ -238,6 +302,86 @@
       } catch (err) {
         console.error("Stats error:", err);
       }
+    }
+
+    async function loadRoster() {
+      if (!currentServiceId) return;
+      const container = document.getElementById('directoryListContainer');
+      container.innerHTML = '<div class="text-center py-8 text-xs text-slate-400">Loading directory records...</div>';
+
+      try {
+        const res = await fetch(`/api/members/roster?service_id=${currentServiceId}`);
+        allRosterData = await res.json();
+        
+        const checkedCount = allRosterData.filter(m => m.is_checked_in).length;
+        document.getElementById('checkedInTabCount').textContent = checkedCount;
+        document.getElementById('allMembersTabCount').textContent = allRosterData.length;
+        renderDirectory();
+      } catch (err) {
+        container.innerHTML = '<div class="text-center py-8 text-xs text-rose-500">Failed to load roster records.</div>';
+      }
+    }
+
+    function switchDirectoryTab(tab) {
+      currentDirectoryTab = tab;
+      const tabChecked = document.getElementById('tabCheckedIn');
+      const tabAll = document.getElementById('tabAllMembers');
+
+      if (tab === 'checked_in') {
+        tabChecked.className = "flex-1 py-2 text-xs font-bold rounded-lg bg-white shadow-xs text-blue-600 transition";
+        tabAll.className = "flex-1 py-2 text-xs font-bold rounded-lg text-slate-600 transition";
+      } else {
+        tabAll.className = "flex-1 py-2 text-xs font-bold rounded-lg bg-white shadow-xs text-blue-600 transition";
+        tabChecked.className = "flex-1 py-2 text-xs font-bold rounded-lg text-slate-600 transition";
+      }
+      renderDirectory();
+    }
+
+    function filterDirectoryList() {
+      renderDirectory();
+    }
+
+    function renderDirectory() {
+      const query = (document.getElementById('directorySearch').value || '').toLowerCase().trim();
+      const container = document.getElementById('directoryListContainer');
+
+      let list = allRosterData;
+      if (currentDirectoryTab === 'checked_in') {
+        list = list.filter(m => m.is_checked_in);
+      }
+
+      if (query) {
+        list = list.filter(m => 
+          `${m.first_name} ${m.last_name}`.toLowerCase().includes(query) ||
+          (m.phone && m.phone.includes(query)) ||
+          (m.category && m.category.toLowerCase().includes(query))
+        );
+      }
+
+      if (list.length === 0) {
+        container.innerHTML = `<div class="text-center py-8 text-xs text-slate-400">No matching records found.</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map(m => `
+        <div class="p-3 bg-slate-50 border border-slate-200 rounded-2xl flex items-center justify-between gap-3 shadow-2xs">
+          <div>
+            <div class="flex items-center gap-2">
+              <p class="text-sm font-bold text-slate-900">${m.first_name} ${m.last_name}</p>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${m.person_type === 'Visitor' ? 'bg-amber-100 text-amber-800' : 'bg-slate-200 text-slate-700'}">
+                ${m.person_type || 'Member'}
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5">
+              ${m.phone || 'No phone'} • <span class="text-blue-600 font-medium">${m.category || 'General'}</span>
+              ${m.residential_address ? ` • <span class="text-slate-400">${m.residential_address}</span>` : ''}
+            </p>
+          </div>
+          <span class="text-xs font-bold px-2.5 py-1 rounded-xl ${m.is_checked_in ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-500'}">
+            ${m.is_checked_in ? '✓ Present' : 'Absent'}
+          </span>
+        </div>
+      `).join('');
     }
 
     const searchInput = document.getElementById('searchInput');
