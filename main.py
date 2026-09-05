@@ -71,14 +71,23 @@ class CheckInRequest(BaseModel):
 # --- Authentication & Page Routes ---
 @app.get("/login", response_class=HTMLResponse)
 def serve_login(request: Request):
-    # If the user just clicked logout, force session wipe and never bounce back to admin
+    # If explicitly coming from logout, clear session state and enforce login form display
     if request.query_params.get("status") == "logged_out":
         request.session.clear()
         res = no_cache_file("login.html")
-        res.delete_cookie("session", path="/", httponly=True, samesite="lax")
+        res.set_cookie(
+            key="session",
+            value="",
+            max_age=0,
+            expires="Thu, 01 Jan 1970 00:00:00 GMT",
+            path="/",
+            httponly=True,
+            samesite="lax",
+            secure=False
+        )
         return res
 
-    # Otherwise check existing active session
+    # Otherwise route active sessions to their respective landing pages
     role = request.session.get("role")
     if role == "leader":
         return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
@@ -103,21 +112,25 @@ def login(request: Request, access_code: str = Form(...), login_type: str = Form
 
 @app.get("/logout")
 def logout(request: Request):
-    # 1. Clear session dictionary
+    # 1. Clear session data
     request.session.clear()
     
-    # 2. Redirect with explicit logged_out parameter
+    # 2. Redirect with the logged_out query flag
     res = RedirectResponse(url="/login?status=logged_out", status_code=status.HTTP_303_SEE_OTHER)
     
-    # 3. Explicitly delete cookie across root domain
-    res.delete_cookie(
+    # 3. Explicitly kill the session cookie on root scope
+    res.set_cookie(
         key="session",
+        value="",
+        max_age=0,
+        expires="Thu, 01 Jan 1970 00:00:00 GMT",
         path="/",
         httponly=True,
-        samesite="lax"
+        samesite="lax",
+        secure=False
     )
     
-    # 4. Strip browser cache headers
+    # 4. Invalidate browser cache headers
     res.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
     res.headers["Pragma"] = "no-cache"
     res.headers["Expires"] = "0"
@@ -284,7 +297,6 @@ def get_service_roster(service_id: int, db: Session = Depends(get_db)):
         for m in members
     ]
 
-# 1. Toggle Attendance (Deduplicated Check & Uncheck)
 @app.post("/api/attendance/toggle")
 def toggle_attendance(req: CheckInRequest, db: Session = Depends(get_db)):
     records = db.query(models.Attendance).filter(
@@ -323,7 +335,6 @@ def check_in(req: CheckInRequest, db: Session = Depends(get_db)):
 
     return {"status": "ok"}
 
-# 2. Quick Register with Member & Attendance De-duplication
 @app.post("/api/members/quick-register")
 def quick_register(req: QuickRegisterRequest, db: Session = Depends(get_db)):
     clean_first = req.first_name.strip()
