@@ -66,16 +66,16 @@
 
   <!-- Right Main Workspace -->
   <div class="flex-1 flex flex-col min-w-0">
-    <!-- Top Mobile Header Bar (Redundant top-right logout removed) -->
+    <!-- Top Mobile Header Bar: Hamburger Left, Logo Right -->
     <header class="md:hidden w-full bg-white border-b border-slate-200 px-4 h-16 flex items-center justify-between sticky top-0 z-30">
-      <div class="flex items-center gap-3">
-        <button type="button" onclick="toggleSidebar()" class="p-2 text-slate-600 hover:bg-slate-100 rounded-lg">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
-          </svg>
-        </button>
+      <button type="button" onclick="toggleSidebar()" class="p-2 text-slate-600 hover:bg-slate-100 rounded-lg">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+        </svg>
+      </button>
+      <a href="/admin" class="flex items-center">
         <img src="/logo.png" alt="CFCC Logo" class="h-8 w-auto object-contain" onerror="this.style.display='none'" />
-      </div>
+      </a>
     </header>
 
     <main class="flex-1 max-w-4xl w-full mx-auto p-4 sm:p-8 flex flex-col gap-6">
@@ -215,7 +215,6 @@
     });
 
     function performLogout() {
-      // Clear cookie targets across root and hostname
       document.cookie = "cfcc_auth_session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 UTC; max-age=0;";
       document.cookie = "cfcc_auth_session=; path=/; domain=" + window.location.hostname + "; expires=Thu, 01 Jan 1970 00:00:00 UTC; max-age=0;";
       document.cookie = "session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 UTC; max-age=0;";
