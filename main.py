@@ -19,17 +19,17 @@ Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="CFCC Attendance Portal")
 
-# Detect environment: Render sets RENDER=true in its environment variables
-IS_PRODUCTION = os.getenv("RENDER") is not None or os.getenv("ENVIRONMENT") == "production"
-
 # Session Cookie Configuration
 SECRET_KEY = os.getenv("SESSION_SECRET", "cfcc-super-secret-church-key-2026")
+SESSION_COOKIE_NAME = "cfcc_auth_session"
+
 app.add_middleware(
     SessionMiddleware, 
     secret_key=SECRET_KEY, 
+    session_cookie=SESSION_COOKIE_NAME,
     max_age=14 * 86400,
     same_site="lax",
-    https_only=IS_PRODUCTION  # Enforces Secure cookies on Render HTTPS
+    https_only=False
 )
 
 CREDENTIALS = {
@@ -74,14 +74,13 @@ class CheckInRequest(BaseModel):
 # --- Authentication & Page Routes ---
 @app.get("/login", response_class=HTMLResponse)
 def serve_login(request: Request):
-    # If explicitly coming from logout, ensure session is wiped and render login page
+    # If explicitly coming from logout, ensure session is wiped and render login page directly
     if request.query_params.get("status") == "logged_out":
         request.session.clear()
         res = no_cache_file("login.html")
-        res.delete_cookie("session", path="/")
+        res.delete_cookie(SESSION_COOKIE_NAME, path="/")
         return res
 
-    # Otherwise route active sessions to their respective dashboards
     role = request.session.get("role")
     if role == "leader":
         return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
@@ -99,6 +98,7 @@ def login(request: Request, access_code: str = Form(...), login_type: str = Form
             status_code=status.HTTP_303_SEE_OTHER
         )
 
+    request.session.clear()
     request.session["role"] = user_data["role"]
     if user_data["role"] == "leader":
         return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
@@ -106,30 +106,45 @@ def login(request: Request, access_code: str = Form(...), login_type: str = Form
 
 @app.get("/logout")
 def logout(request: Request):
-    # 1. Explicitly remove the authorization role
+    # 1. Clear server-side session dictionary
     request.session.pop("role", None)
     request.session.clear()
     
-    # 2. Redirect with the logged_out query flag
-    res = RedirectResponse(url="/login?status=logged_out", status_code=status.HTTP_303_SEE_OTHER)
-    
-    # 3. Explicitly kill the session cookie for both HTTPS and HTTP contexts
-    res.delete_cookie(key="session", path="/", httponly=True, samesite="lax")
-    res.set_cookie(
-        key="session",
-        value="",
-        max_age=0,
-        expires="Thu, 01 Jan 1970 00:00:00 GMT",
-        path="/",
-        httponly=True,
-        samesite="lax",
-        secure=IS_PRODUCTION
-    )
-    
-    # 4. Invalidate browser cache headers
+    # 2. Return an HTML clearing page to delete the cookie client-side and redirect
+    content = f"""
+    <!DOCTYPE html>
+    <html lang="en">
+      <head>
+        <meta charset="UTF-8">
+        <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0" />
+        <meta http-equiv="Pragma" content="no-cache" />
+        <meta http-equiv="Expires" content="0" />
+        <title>Logging Out...</title>
+        <script>
+          // Clear cookies across path, host, and domain
+          document.cookie = "{SESSION_COOKIE_NAME}=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; max-age=0;";
+          document.cookie = "{SESSION_COOKIE_NAME}=; path=/; domain=" + window.location.hostname + "; expires=Thu, 01 Jan 1970 00:00:00 GMT; max-age=0;";
+          document.cookie = "session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; max-age=0;";
+          document.cookie = "session=; path=/; domain=" + window.location.hostname + "; expires=Thu, 01 Jan 1970 00:00:00 GMT; max-age=0;";
+
+          // Clear client caches
+          sessionStorage.clear();
+          localStorage.clear();
+
+          // Hard navigate to login
+          window.location.replace("/login?status=logged_out");
+        </script>
+      </head>
+      <body style="font-family: sans-serif; text-align: center; padding-top: 50px; background-color: #f8fafc; color: #475569;">
+        <p>Logging out, please wait...</p>
+      </body>
+    </html>
+    """
+    res = HTMLResponse(content=content, status_code=200)
+    res.delete_cookie(SESSION_COOKIE_NAME, path="/")
+    res.delete_cookie("session", path="/")
     res.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
     res.headers["Pragma"] = "no-cache"
-    res.headers["Expires"] = "0"
     return res
 
 @app.get("/api/auth/me")
@@ -337,7 +352,6 @@ def quick_register(req: QuickRegisterRequest, db: Session = Depends(get_db)):
     clean_last = req.last_name.strip()
     clean_phone = req.phone.strip() if req.phone else None
 
-    # Step 1: Look up existing member by phone or normalized full name
     existing_member = None
     if clean_phone:
         existing_member = db.query(models.Member).filter(models.Member.phone == clean_phone).first()
@@ -348,7 +362,6 @@ def quick_register(req: QuickRegisterRequest, db: Session = Depends(get_db)):
             func.lower(models.Member.last_name) == clean_last.lower()
         ).first()
 
-    # Step 2: Handle existing member
     if existing_member:
         attendance_exists = db.query(models.Attendance).filter(
             models.Attendance.service_id == req.service_id,
@@ -369,7 +382,6 @@ def quick_register(req: QuickRegisterRequest, db: Session = Depends(get_db)):
             "member_id": existing_member.id
         }
 
-    # Step 3: Insert new member
     new_member = models.Member(
         first_name=clean_first,
         last_name=clean_last,
@@ -382,7 +394,6 @@ def quick_register(req: QuickRegisterRequest, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(new_member)
 
-    # Step 4: Add single attendance record
     attendance = models.Attendance(service_id=req.service_id, member_id=new_member.id)
     db.add(attendance)
     try:
@@ -469,4 +480,4 @@ def export_attendance_csv(service_id: int, request: Request, db: Session = Depen
         content=output.getvalue(),
         media_type="text/csv",
         headers={"Content-Disposition": f"attachment; filename=cfcc_service_{service_id}_attendance.csv"}
-    )  
+    )
