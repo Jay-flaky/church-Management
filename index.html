@@ -32,7 +32,8 @@
           <span>Usher Check-In</span>
         </a>
 
-        <a href="/admin" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 hover:text-slate-900 transition">
+        <!-- Protected Dashboard Link -->
+        <a href="/admin" onclick="checkDashboardAccess(event)" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 hover:text-slate-900 transition">
           <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
           </svg>
@@ -82,9 +83,15 @@
     </header>
 
     <main class="flex-1 max-w-2xl w-full mx-auto p-4 sm:p-8 flex flex-col items-center gap-6">
-      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-semibold shadow-xs">
-        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-        <span id="serviceTitle">Loading Service...</span>
+      <!-- Interactive Service Selector & Quick Creation -->
+      <div class="flex items-center gap-2 bg-white border border-slate-200 p-1.5 px-3 rounded-2xl shadow-xs max-w-full">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
+        <select id="serviceSelector" onchange="onServiceChange(this.value)" class="bg-transparent text-xs font-bold text-slate-800 focus:outline-none cursor-pointer truncate max-w-[220px] sm:max-w-xs">
+          <option value="">Loading services...</option>
+        </select>
+        <button onclick="promptCreateService()" class="text-[11px] font-extrabold text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded-xl transition shrink-0">
+          + New
+        </button>
       </div>
 
       <div class="text-center flex flex-col items-center gap-2">
@@ -248,6 +255,21 @@
     let allRosterData = [];
     let currentDirectoryTab = 'checked_in';
 
+    async function checkDashboardAccess(event) {
+      event.preventDefault();
+      try {
+        const res = await fetch('/api/auth/me');
+        const data = await res.json();
+        if (data.authenticated && data.role === 'leader') {
+          window.location.href = '/admin';
+        } else {
+          alert("Dashboard access is restricted to Pastoral Leadership. Ushers operate directly from this Check-In portal.");
+        }
+      } catch (err) {
+        window.location.href = '/admin';
+      }
+    }
+
     function toggleSidebar() {
       const sidebar = document.getElementById('sidebar');
       const backdrop = document.getElementById('sidebarBackdrop');
@@ -280,16 +302,66 @@
 
     async function loadActiveService() {
       try {
-        const res = await fetch('/api/service/active');
-        if (!res.ok) throw new Error('Could not fetch active service');
-        const data = await res.json();
-        
-        currentServiceId = data.id;
-        document.getElementById('serviceTitle').textContent = data.service_name || data.name || "Sunday Celebration Service";
+        const res = await fetch('/api/services');
+        if (!res.ok) throw new Error('Could not fetch services list');
+        const services = await res.json();
+        const selector = document.getElementById('serviceSelector');
+
+        if (!services || services.length === 0) {
+          selector.innerHTML = '<option value="">No services found</option>';
+          return;
+        }
+
+        selector.innerHTML = services.map(s => 
+          `<option value="${s.id}">${s.service_name}</option>`
+        ).join('');
+
+        // Select the most recent service by default
+        currentServiceId = services[0].id;
+        selector.value = currentServiceId;
         loadStats();
       } catch (err) {
         console.error("Service error:", err);
-        document.getElementById('serviceTitle').textContent = "Sunday Service (Offline)";
+      }
+    }
+
+    function onServiceChange(serviceId) {
+      if (!serviceId) return;
+      currentServiceId = parseInt(serviceId);
+      loadStats();
+      if (searchInput.value.trim()) {
+        searchMembers(searchInput.value.trim());
+      }
+      if (!document.getElementById('directoryModal').classList.contains('hidden')) {
+        loadRoster();
+      }
+    }
+
+    async function promptCreateService() {
+      const now = new Date();
+      const defaultTitle = `Sunday Celebration - ${now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
+      const title = prompt("Enter new service name or date:", defaultTitle);
+      if (!title || !title.trim()) return;
+
+      try {
+        const res = await fetch('/api/services/create', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ service_name: title.trim() })
+        });
+
+        if (res.ok) {
+          const data = await res.json();
+          await loadActiveService();
+          const selector = document.getElementById('serviceSelector');
+          selector.value = data.id;
+          onServiceChange(data.id);
+        } else {
+          alert("Failed to create new service. Please try again.");
+        }
+      } catch (err) {
+        console.error("Creation error:", err);
+        alert("Network error while creating service.");
       }
     }
 
