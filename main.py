@@ -19,6 +19,9 @@ Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="CFCC Attendance Portal")
 
+# Detect environment: Render sets RENDER=true in its environment variables
+IS_PRODUCTION = os.getenv("RENDER") is not None or os.getenv("ENVIRONMENT") == "production"
+
 # Session Cookie Configuration
 SECRET_KEY = os.getenv("SESSION_SECRET", "cfcc-super-secret-church-key-2026")
 app.add_middleware(
@@ -26,7 +29,7 @@ app.add_middleware(
     secret_key=SECRET_KEY, 
     max_age=14 * 86400,
     same_site="lax",
-    https_only=False
+    https_only=IS_PRODUCTION  # Enforces Secure cookies on Render HTTPS
 )
 
 CREDENTIALS = {
@@ -60,8 +63,8 @@ class QuickRegisterRequest(BaseModel):
     last_name: str
     phone: Optional[str] = None
     residential_address: Optional[str] = None
-    person_type: str = "Member"  # "Member" or "Visitor"
-    category: str = "General"    # "Pastor", "Usher", "Youth", etc.
+    person_type: str = "Member"
+    category: str = "General"
     service_id: int
 
 class CheckInRequest(BaseModel):
@@ -71,23 +74,14 @@ class CheckInRequest(BaseModel):
 # --- Authentication & Page Routes ---
 @app.get("/login", response_class=HTMLResponse)
 def serve_login(request: Request):
-    # If explicitly coming from logout, clear session state and enforce login form display
+    # If explicitly coming from logout, ensure session is wiped and render login page
     if request.query_params.get("status") == "logged_out":
         request.session.clear()
         res = no_cache_file("login.html")
-        res.set_cookie(
-            key="session",
-            value="",
-            max_age=0,
-            expires="Thu, 01 Jan 1970 00:00:00 GMT",
-            path="/",
-            httponly=True,
-            samesite="lax",
-            secure=False
-        )
+        res.delete_cookie("session", path="/")
         return res
 
-    # Otherwise route active sessions to their respective landing pages
+    # Otherwise route active sessions to their respective dashboards
     role = request.session.get("role")
     if role == "leader":
         return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
@@ -112,13 +106,15 @@ def login(request: Request, access_code: str = Form(...), login_type: str = Form
 
 @app.get("/logout")
 def logout(request: Request):
-    # 1. Clear session data
+    # 1. Explicitly remove the authorization role
+    request.session.pop("role", None)
     request.session.clear()
     
     # 2. Redirect with the logged_out query flag
     res = RedirectResponse(url="/login?status=logged_out", status_code=status.HTTP_303_SEE_OTHER)
     
-    # 3. Explicitly kill the session cookie on root scope
+    # 3. Explicitly kill the session cookie for both HTTPS and HTTP contexts
+    res.delete_cookie(key="session", path="/", httponly=True, samesite="lax")
     res.set_cookie(
         key="session",
         value="",
@@ -127,7 +123,7 @@ def logout(request: Request):
         path="/",
         httponly=True,
         samesite="lax",
-        secure=False
+        secure=IS_PRODUCTION
     )
     
     # 4. Invalidate browser cache headers
@@ -473,4 +469,4 @@ def export_attendance_csv(service_id: int, request: Request, db: Session = Depen
         content=output.getvalue(),
         media_type="text/csv",
         headers={"Content-Disposition": f"attachment; filename=cfcc_service_{service_id}_attendance.csv"}
-    )
+    )  
