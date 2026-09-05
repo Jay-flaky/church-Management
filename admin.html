@@ -84,16 +84,21 @@
         <p class="text-sm text-slate-500 mt-0.5">Live service attendance oversight, historical reporting, and member profile management.</p>
       </div>
 
-      <!-- Service Selection & CSV Export -->
+      <!-- Service Selection, CSV Export & Delete Action -->
       <div class="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 bg-white border border-slate-200 rounded-2xl shadow-xs">
-        <div class="flex-1">
-          <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">View Service Session</label>
-          <select id="adminServiceSelector" onchange="switchAdminService(this.value)" class="w-full sm:w-80 text-sm font-bold text-slate-800 bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-blue-600 transition">
-            <option value="">Loading service list...</option>
-          </select>
+        <div class="flex-1 flex flex-col sm:flex-row sm:items-end gap-2.5">
+          <div class="flex-1">
+            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">View Service Session</label>
+            <select id="adminServiceSelector" onchange="switchAdminService(this.value)" class="w-full sm:w-80 text-sm font-bold text-slate-800 bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-blue-600 transition">
+              <option value="">Loading service list...</option>
+            </select>
+          </div>
+          <button type="button" onclick="promptDeleteServiceAdmin()" class="px-3.5 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-bold rounded-xl transition flex items-center justify-center gap-1.5 shrink-0 cursor-pointer">
+            <span>🗑️</span> Delete Session
+          </button>
         </div>
 
-        <button onclick="exportAttendanceCSV()" class="self-stretch sm:self-end px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-bold rounded-xl shadow-sm shadow-emerald-500/20 transition flex items-center justify-center gap-2">
+        <button onclick="exportAttendanceCSV()" class="self-stretch sm:self-end px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-bold rounded-xl shadow-sm shadow-emerald-500/20 transition flex items-center justify-center gap-2 cursor-pointer">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
           </svg>
@@ -266,6 +271,36 @@
       selectedServiceId = parseInt(serviceId);
       loadAdminStats(selectedServiceId);
       searchMembers(document.getElementById("adminSearch").value.trim());
+    }
+
+    async function promptDeleteServiceAdmin() {
+      if (!selectedServiceId) {
+        alert("Please select a service first.");
+        return;
+      }
+
+      const selector = document.getElementById('adminServiceSelector');
+      const serviceName = selector.options[selector.selectedIndex]?.text || "this service";
+
+      const confirmed = confirm(`Are you sure you want to delete "${serviceName}"?\n\nAll attendance records associated with this session will be permanently erased.`);
+      if (!confirmed) return;
+
+      try {
+        const res = await fetch(`/api/services/${selectedServiceId}`, {
+          method: 'DELETE'
+        });
+
+        const data = await res.json();
+        if (res.ok) {
+          alert(data.message || "Service deleted successfully.");
+          await loadServices();
+        } else {
+          alert(data.detail || "Failed to delete service session.");
+        }
+      } catch (err) {
+        console.error("Delete service error:", err);
+        alert("Network error while deleting service.");
+      }
     }
 
     async function loadAdminStats(serviceId) {

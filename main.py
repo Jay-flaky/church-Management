@@ -229,6 +229,28 @@ def get_active_service(db: Session = Depends(get_db)):
         "service_name": service.service_name,
         "name": service.service_name
     }
+@app.delete("/api/services/{service_id}")
+def delete_service(service_id: int, request: Request, db: Session = Depends(get_db)):
+    role = request.session.get("role")
+    if role not in ["usher", "leader"]:
+        raise HTTPException(status_code=403, detail="Unauthorized access")
+
+    # 1. Verify the service exists
+    srv = db.query(models.Service).filter(models.Service.id == service_id).first()
+    if not srv:
+        raise HTTPException(status_code=404, detail="Service session not found")
+
+    # 2. Prevent deleting the only remaining service
+    total_services = db.query(models.Service).count()
+    if total_services <= 1:
+        raise HTTPException(status_code=400, detail="Cannot delete the only existing service session.")
+
+    # 3. Clean up linked attendance records first, then delete the service
+    db.query(models.Attendance).filter(models.Attendance.service_id == service_id).delete()
+    db.delete(srv)
+    db.commit()
+
+    return {"status": "success", "message": f"Service '{srv.service_name}' and its records have been removed."}
 
 # --- Member Management Endpoints ---
 @app.post("/api/admin/members/update")

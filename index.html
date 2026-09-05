@@ -85,14 +85,17 @@
     </header>
 
     <main class="flex-1 max-w-2xl w-full mx-auto p-4 sm:p-8 flex flex-col items-center gap-6">
-      <!-- Interactive Service Selector & Quick Creation -->
+      <!-- Interactive Service Selector, Creation & Deletion -->
       <div class="flex items-center gap-2 bg-white border border-slate-200 p-1.5 px-3 rounded-2xl shadow-xs max-w-full">
         <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
-        <select id="serviceSelector" onchange="onServiceChange(this.value)" class="bg-transparent text-xs font-bold text-slate-800 focus:outline-none cursor-pointer truncate max-w-[220px] sm:max-w-xs">
+        <select id="serviceSelector" onchange="onServiceChange(this.value)" class="bg-transparent text-xs font-bold text-slate-800 focus:outline-none cursor-pointer truncate max-w-[170px] sm:max-w-xs">
           <option value="">Loading services...</option>
         </select>
-        <button onclick="promptCreateService()" class="text-[11px] font-extrabold text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded-xl transition shrink-0">
+        <button onclick="promptCreateService()" class="text-[11px] font-extrabold text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded-xl transition shrink-0 cursor-pointer">
           + New
+        </button>
+        <button onclick="promptDeleteService()" title="Delete active service" class="text-[11px] font-extrabold text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 px-2.5 py-1 rounded-xl transition shrink-0 cursor-pointer">
+          ✕ Delete
         </button>
       </div>
 
@@ -128,10 +131,10 @@
         </div>
 
         <div class="flex gap-2 w-full">
-          <button onclick="openModal()" class="flex-1 py-3 px-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm rounded-xl shadow-md shadow-blue-500/15 flex items-center justify-center gap-1.5 transition active:scale-[0.98]">
+          <button onclick="openModal()" class="flex-1 py-3 px-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm rounded-xl shadow-md shadow-blue-500/15 flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer">
             <span>+</span> Register Person
           </button>
-          <button onclick="openDirectoryModal()" class="flex-1 py-3 px-3 bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 font-bold text-xs sm:text-sm rounded-xl shadow-xs flex items-center justify-center gap-1.5 transition active:scale-[0.98]">
+          <button onclick="openDirectoryModal()" class="flex-1 py-3 px-3 bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 font-bold text-xs sm:text-sm rounded-xl shadow-xs flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer">
             <span>📋</span> View Roll / List
           </button>
         </div>
@@ -153,14 +156,14 @@
           <h3 class="text-lg font-bold text-slate-900">Members & Attendance Roll</h3>
           <p class="text-xs text-slate-500">Live roster of checked-in attendees and full directory</p>
         </div>
-        <button type="button" onclick="closeDirectoryModal()" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
+        <button type="button" onclick="closeDirectoryModal()" class="text-slate-400 hover:text-slate-600 text-2xl leading-none cursor-pointer">&times;</button>
       </div>
 
       <div class="flex gap-2 bg-slate-100 p-1 rounded-xl">
-        <button id="tabCheckedIn" onclick="switchDirectoryTab('checked_in')" class="flex-1 py-2 text-xs font-bold rounded-lg bg-white shadow-xs text-blue-600 transition">
+        <button id="tabCheckedIn" onclick="switchDirectoryTab('checked_in')" class="flex-1 py-2 text-xs font-bold rounded-lg bg-white shadow-xs text-blue-600 transition cursor-pointer">
           Checked In (<span id="checkedInTabCount">0</span>)
         </button>
-        <button id="tabAllMembers" onclick="switchDirectoryTab('all')" class="flex-1 py-2 text-xs font-bold rounded-lg text-slate-600 transition">
+        <button id="tabAllMembers" onclick="switchDirectoryTab('all')" class="flex-1 py-2 text-xs font-bold rounded-lg text-slate-600 transition cursor-pointer">
           All Profiles (<span id="allMembersTabCount">0</span>)
         </button>
       </div>
@@ -187,7 +190,7 @@
           <h3 class="text-xl font-bold text-slate-900">Quick Registration</h3>
           <p class="text-xs text-slate-500 mt-0.5">Register and immediately mark present for this service</p>
         </div>
-        <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
+        <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-600 text-2xl leading-none cursor-pointer">&times;</button>
       </div>
 
       <form onsubmit="submitRegistration(event)" class="flex flex-col gap-4">
@@ -238,8 +241,8 @@
         </div>
 
         <div class="flex gap-3 mt-2">
-          <button type="button" onclick="closeModal()" class="flex-1 py-3 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition">Cancel</button>
-          <button type="submit" id="submitBtn" class="flex-1 py-3 rounded-xl bg-blue-600 text-white font-bold text-sm hover:bg-blue-700 transition">Save & Check In</button>
+          <button type="button" onclick="closeModal()" class="flex-1 py-3 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition cursor-pointer">Cancel</button>
+          <button type="submit" id="submitBtn" class="flex-1 py-3 rounded-xl bg-blue-600 text-white font-bold text-sm hover:bg-blue-700 transition cursor-pointer">Save & Check In</button>
         </div>
       </form>
     </div>
@@ -374,6 +377,33 @@
       }
     }
 
+    async function promptDeleteService() {
+      if (!currentServiceId) return;
+
+      const selector = document.getElementById('serviceSelector');
+      const serviceName = selector.options[selector.selectedIndex]?.text || "this service";
+
+      const confirmed = confirm(`Are you sure you want to delete "${serviceName}"?\n\nAll attendance records associated with this session will be permanently erased.`);
+      if (!confirmed) return;
+
+      try {
+        const res = await fetch(`/api/services/${currentServiceId}`, {
+          method: 'DELETE'
+        });
+
+        const data = await res.json();
+        if (res.ok) {
+          alert(data.message || "Service deleted successfully.");
+          await loadActiveService();
+        } else {
+          alert(data.detail || "Could not delete service.");
+        }
+      } catch (err) {
+        console.error("Delete service error:", err);
+        alert("Network error while deleting service.");
+      }
+    }
+
     async function loadStats() {
       if (!currentServiceId) return;
       try {
@@ -409,11 +439,11 @@
       const tabAll = document.getElementById('tabAllMembers');
 
       if (tab === 'checked_in') {
-        tabChecked.className = "flex-1 py-2 text-xs font-bold rounded-lg bg-white shadow-xs text-blue-600 transition";
-        tabAll.className = "flex-1 py-2 text-xs font-bold rounded-lg text-slate-600 transition";
+        tabChecked.className = "flex-1 py-2 text-xs font-bold rounded-lg bg-white shadow-xs text-blue-600 transition cursor-pointer";
+        tabAll.className = "flex-1 py-2 text-xs font-bold rounded-lg text-slate-600 transition cursor-pointer";
       } else {
-        tabAll.className = "flex-1 py-2 text-xs font-bold rounded-lg bg-white shadow-xs text-blue-600 transition";
-        tabChecked.className = "flex-1 py-2 text-xs font-bold rounded-lg text-slate-600 transition";
+        tabAll.className = "flex-1 py-2 text-xs font-bold rounded-lg bg-white shadow-xs text-blue-600 transition cursor-pointer";
+        tabChecked.className = "flex-1 py-2 text-xs font-bold rounded-lg text-slate-600 transition cursor-pointer";
       }
       renderDirectory();
     }
@@ -507,7 +537,7 @@
           resultsList.innerHTML = `
             <div class="text-center py-8 bg-white border border-slate-200 rounded-2xl">
               <p class="text-sm font-medium text-slate-500">No one found matching "${query}"</p>
-              <button onclick="openModal()" class="mt-2 text-xs font-bold text-blue-600 hover:underline">+ Register Person</button>
+              <button onclick="openModal()" class="mt-2 text-xs font-bold text-blue-600 hover:underline cursor-pointer">+ Register Person</button>
             </div>
           `;
           return;
@@ -527,7 +557,7 @@
 
             <button 
               onclick="toggleAttendance(${m.id})" 
-              class="px-3.5 py-2 rounded-xl text-xs font-bold transition shadow-xs flex items-center gap-1.5 ${
+              class="px-3.5 py-2 rounded-xl text-xs font-bold transition shadow-xs flex items-center gap-1.5 cursor-pointer ${
                 m.is_checked_in 
                   ? 'bg-emerald-50 hover:bg-rose-50 text-emerald-700 hover:text-rose-600 border border-emerald-200 hover:border-rose-200 group' 
                   : 'bg-blue-600 hover:bg-blue-700 text-white'
