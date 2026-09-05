@@ -46,6 +46,15 @@ def no_cache_file(path: str) -> FileResponse:
 class CreateServiceRequest(BaseModel):
     service_name: str
 
+class UpdateMemberRequest(BaseModel):
+    member_id: int
+    first_name: str
+    last_name: str
+    phone: Optional[str] = None
+    residential_address: Optional[str] = None
+    person_type: str
+    category: str
+
 class QuickRegisterRequest(BaseModel):
     first_name: str
     last_name: str
@@ -62,11 +71,20 @@ class CheckInRequest(BaseModel):
 # --- Authentication & Page Routes ---
 @app.get("/login", response_class=HTMLResponse)
 def serve_login(request: Request):
+    # If the user just clicked logout, force session wipe and never bounce back to admin
+    if request.query_params.get("status") == "logged_out":
+        request.session.clear()
+        res = no_cache_file("login.html")
+        res.delete_cookie("session", path="/", httponly=True, samesite="lax")
+        return res
+
+    # Otherwise check existing active session
     role = request.session.get("role")
     if role == "leader":
         return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
     if role == "usher":
         return RedirectResponse(url="/", status_code=status.HTTP_303_SEE_OTHER)
+        
     return no_cache_file("login.html")
 
 @app.post("/api/auth/login")
@@ -85,10 +103,24 @@ def login(request: Request, access_code: str = Form(...), login_type: str = Form
 
 @app.get("/logout")
 def logout(request: Request):
+    # 1. Clear session dictionary
     request.session.clear()
-    res = RedirectResponse(url="/login", status_code=status.HTTP_303_SEE_OTHER)
-    res.delete_cookie("session")
+    
+    # 2. Redirect with explicit logged_out parameter
+    res = RedirectResponse(url="/login?status=logged_out", status_code=status.HTTP_303_SEE_OTHER)
+    
+    # 3. Explicitly delete cookie across root domain
+    res.delete_cookie(
+        key="session",
+        path="/",
+        httponly=True,
+        samesite="lax"
+    )
+    
+    # 4. Strip browser cache headers
     res.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    res.headers["Pragma"] = "no-cache"
+    res.headers["Expires"] = "0"
     return res
 
 @app.get("/api/auth/me")
@@ -104,6 +136,13 @@ def serve_home(request: Request):
     if role not in ["usher", "leader"]:
         return RedirectResponse(url="/login?error=unauthorized", status_code=status.HTTP_303_SEE_OTHER)
     return no_cache_file("index.html")
+
+@app.get("/usher/dashboard")
+def serve_usher_dashboard(request: Request):
+    role = request.session.get("role")
+    if role not in ["usher", "leader"]:
+        return RedirectResponse(url="/login?error=unauthorized", status_code=status.HTTP_303_SEE_OTHER)
+    return no_cache_file("usher_dashboard.html")
 
 @app.get("/admin")
 def serve_admin(request: Request):
@@ -166,24 +205,8 @@ def get_active_service(db: Session = Depends(get_db)):
         "service_name": service.service_name,
         "name": service.service_name
     }
-class UpdateMemberRequest(BaseModel):
-    member_id: int
-    first_name: str
-    last_name: str
-    phone: Optional[str] = None
-    residential_address: Optional[str] = None
-    person_type: str
-    category: str
 
-# Route to serve the read-only Usher Dashboard
-@app.get("/usher/dashboard")
-def serve_usher_dashboard(request: Request):
-    role = request.session.get("role")
-    if role not in ["usher", "leader"]:
-        return RedirectResponse(url="/login?error=unauthorized", status_code=status.HTTP_303_SEE_OTHER)
-    return no_cache_file("usher_dashboard.html")
-
-# Route allowing Pastors/Leaders to edit a member profile
+# --- Member Management Endpoints ---
 @app.post("/api/admin/members/update")
 def update_member_profile(req: UpdateMemberRequest, request: Request, db: Session = Depends(get_db)):
     if request.session.get("role") != "leader":
@@ -203,6 +226,7 @@ def update_member_profile(req: UpdateMemberRequest, request: Request, db: Sessio
     db.commit()
     db.refresh(member)
     return {"status": "success", "message": "Profile updated successfully."}
+
 # --- Attendance & Member Search Endpoints ---
 @app.get("/api/attendance/stats")
 def get_attendance_stats(service_id: int, db: Session = Depends(get_db)):
