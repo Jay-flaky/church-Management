@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CFCC - Usher Roster Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style> body { font-family: 'Plus Jakarta Sans', sans-serif; } </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen p-4 sm:p-8">
+  <div class="max-w-4xl mx-auto flex flex-col gap-6">
+    <div class="flex items-center justify-between border-b border-slate-200 pb-4">
+      <div>
+        <h1 class="text-2xl font-extrabold text-slate-900">Usher Service Roster</h1>
+        <p class="text-xs text-slate-500">Read-only attendance list for ushers</p>
+      </div>
+      <a href="/" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition">
+        ← Back to Check-In
+      </a>
+    </div>
+
+    <!-- Service Selector & Filter -->
+    <div class="flex flex-col sm:flex-row gap-3">
+      <select id="serviceSelect" onchange="loadUsherRoster(this.value)" class="flex-1 bg-white border border-slate-300 text-xs font-bold rounded-xl p-3 focus:outline-none">
+        <option value="">Loading services...</option>
+      </select>
+      <input type="text" id="rosterSearch" oninput="filterRoster()" placeholder="Search by name, phone, or group..." class="flex-1 bg-white border border-slate-300 text-xs rounded-xl p-3 focus:outline-none" />
+    </div>
+
+    <!-- Roster Table -->
+    <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
+      <div id="rosterContainer" class="divide-y divide-slate-100 max-h-[60vh] overflow-y-auto">
+        <div class="p-8 text-center text-xs text-slate-400">Loading service roll...</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let roster = [];
+
+    async function init() {
+      const res = await fetch('/api/services');
+      const services = await res.json();
+      const select = document.getElementById('serviceSelect');
+      select.innerHTML = services.map(s => `<option value="${s.id}">${s.service_name}</option>`).join('');
+      if (services.length > 0) loadUsherRoster(services[0].id);
+    }
+
+    async function loadUsherRoster(serviceId) {
+      const container = document.getElementById('rosterContainer');
+      container.innerHTML = '<div class="p-8 text-center text-xs text-slate-400">Loading records...</div>';
+      const res = await fetch(`/api/members/roster?service_id=${serviceId}`);
+      roster = await res.json();
+      render();
+    }
+
+    function filterRoster() { render(); }
+
+    function render() {
+      const q = (document.getElementById('rosterSearch').value || '').toLowerCase().trim();
+      const container = document.getElementById('rosterContainer');
+      let data = roster;
+
+      if (q) {
+        data = data.filter(m => `${m.first_name} ${m.last_name}`.toLowerCase().includes(q) || (m.phone && m.phone.includes(q)) || (m.category && m.category.toLowerCase().includes(q)));
+      }
+
+      if (!data.length) {
+        container.innerHTML = '<div class="p-8 text-center text-xs text-slate-400">No members found matching that search.</div>';
+        return;
+      }
+
+      container.innerHTML = data.map(m => `
+        <div class="p-4 flex items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-sm text-slate-900">${m.first_name} ${m.last_name}</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${m.person_type === 'Visitor' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700'}">${m.person_type || 'Member'}</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5">${m.phone || 'No phone'} • <span class="text-blue-600">${m.category || 'General'}</span></p>
+          </div>
+          <span class="text-xs font-bold px-2.5 py-1 rounded-lg ${m.is_checked_in ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}">
+            ${m.is_checked_in ? '✓ Present' : 'Absent'}
+          </span>
+        </div>
+      `).join('');
+    }
+
+    init();
+  </script>
+</body>
+</html>

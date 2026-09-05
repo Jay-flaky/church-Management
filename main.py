@@ -166,7 +166,43 @@ def get_active_service(db: Session = Depends(get_db)):
         "service_name": service.service_name,
         "name": service.service_name
     }
+class UpdateMemberRequest(BaseModel):
+    member_id: int
+    first_name: str
+    last_name: str
+    phone: Optional[str] = None
+    residential_address: Optional[str] = None
+    person_type: str
+    category: str
 
+# Route to serve the read-only Usher Dashboard
+@app.get("/usher/dashboard")
+def serve_usher_dashboard(request: Request):
+    role = request.session.get("role")
+    if role not in ["usher", "leader"]:
+        return RedirectResponse(url="/login?error=unauthorized", status_code=status.HTTP_303_SEE_OTHER)
+    return no_cache_file("usher_dashboard.html")
+
+# Route allowing Pastors/Leaders to edit a member profile
+@app.post("/api/admin/members/update")
+def update_member_profile(req: UpdateMemberRequest, request: Request, db: Session = Depends(get_db)):
+    if request.session.get("role") != "leader":
+        raise HTTPException(status_code=403, detail="Pastoral leadership access required to edit profiles.")
+
+    member = db.query(models.Member).filter(models.Member.id == req.member_id).first()
+    if not member:
+        raise HTTPException(status_code=404, detail="Member record not found.")
+
+    member.first_name = req.first_name.strip()
+    member.last_name = req.last_name.strip()
+    member.phone = req.phone.strip() if req.phone else None
+    member.residential_address = req.residential_address.strip() if req.residential_address else None
+    member.person_type = req.person_type
+    member.category = req.category
+
+    db.commit()
+    db.refresh(member)
+    return {"status": "success", "message": "Profile updated successfully."}
 # --- Attendance & Member Search Endpoints ---
 @app.get("/api/attendance/stats")
 def get_attendance_stats(service_id: int, db: Session = Depends(get_db)):
