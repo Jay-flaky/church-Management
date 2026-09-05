@@ -56,13 +56,14 @@
       </nav>
     </div>
 
+    <!-- Desktop Sidebar Logout Button -->
     <div class="flex flex-col gap-1 pt-4 border-t border-slate-200 text-sm font-medium text-slate-600">
-      <a href="/logout" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-rose-600 hover:bg-rose-50 transition">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <button type="button" onclick="performLogout()" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-rose-600 hover:bg-rose-50 transition text-left cursor-pointer">
+        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
         </svg>
         <span>Log Out</span>
-      </a>
+      </button>
       <div class="px-3 py-2 text-xs text-slate-400 font-medium">
         CFCC Usher v1.0
       </div>
@@ -80,6 +81,11 @@
       <a href="/" class="flex items-center">
         <img src="/logo.png" alt="CFCC Logo" class="h-9 w-auto object-contain" onerror="this.style.display='none'" />
       </a>
+
+      <!-- Mobile Top Bar Logout Button -->
+      <button type="button" onclick="performLogout()" class="text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 px-3 py-1.5 rounded-lg transition cursor-pointer">
+        Log Out
+      </button>
     </header>
 
     <main class="flex-1 max-w-2xl w-full mx-auto p-4 sm:p-8 flex flex-col items-center gap-6">
@@ -250,6 +256,19 @@
       }
     });
 
+    function performLogout() {
+      // Clear cookie client-side across root and current host
+      document.cookie = "session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 UTC; max-age=0;";
+      document.cookie = "session=; path=/; domain=" + window.location.hostname + "; expires=Thu, 01 Jan 1970 00:00:00 UTC; max-age=0;";
+
+      // Clear local/session browser cache
+      sessionStorage.clear();
+      localStorage.clear();
+
+      // Hard redirect to clear session
+      window.location.replace('/logout');
+    }
+
     let currentServiceId = null;
     let searchDebounceTimer = null;
     let allRosterData = [];
@@ -308,7 +327,6 @@
         console.warn("Primary /api/services failed, trying fallback...", err);
       }
 
-      // Fallback to active route if array listing fails
       try {
         const fallbackRes = await fetch('/api/service/active');
         const fallbackData = await fallbackRes.json();
