@@ -44,7 +44,8 @@
           <span>Usher Check-In</span>
         </a>
 
-        <a href="#directory" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 hover:text-slate-900 transition">
+        <!-- Working Direct Link to Directory -->
+        <a href="#directory" onclick="focusDirectory(event)" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 hover:text-slate-900 transition">
           <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
           </svg>
@@ -86,15 +87,24 @@
     <!-- Main Content Area -->
     <main class="flex-1 max-w-4xl w-full mx-auto p-4 sm:p-8 flex flex-col gap-6">
 
-      <!-- Greeting & Export Action Header -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Pastoral Dashboard</h1>
-          <p class="text-sm text-slate-500 mt-0.5">Live service attendance oversight and member visitation records.</p>
+      <!-- Header -->
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Pastoral Dashboard</h1>
+        <p class="text-sm text-slate-500 mt-0.5">Live service attendance oversight, historical reporting, and visitation records.</p>
+      </div>
+
+      <!-- Service Selection & CSV Export Bar -->
+      <div class="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 bg-white border border-slate-200 rounded-2xl shadow-xs">
+        <div class="flex-1">
+          <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">View Service Date / Session</label>
+          <div class="relative">
+            <select id="adminServiceSelector" onchange="switchAdminService(this.value)" class="w-full sm:w-80 text-sm font-bold text-slate-800 bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-blue-600 transition">
+              <option value="">Loading service list...</option>
+            </select>
+          </div>
         </div>
 
-        <!-- Export CSV Button -->
-        <button onclick="exportAttendanceCSV()" class="self-start sm:self-auto px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-bold rounded-xl shadow-sm shadow-emerald-500/20 transition flex items-center gap-2">
+        <button onclick="exportAttendanceCSV()" class="self-stretch sm:self-end px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-bold rounded-xl shadow-sm shadow-emerald-500/20 transition flex items-center justify-center gap-2">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
           </svg>
@@ -105,11 +115,11 @@
       <!-- KPI Summary Cards -->
       <div class="grid grid-cols-2 gap-4">
         <div class="bg-white border border-slate-200 p-5 rounded-2xl shadow-xs">
-          <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Checked In Today</p>
+          <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Checked In (Selected Service)</p>
           <p id="statChecked" class="text-3xl font-black text-emerald-600 mt-1">-</p>
         </div>
         <div class="bg-white border border-slate-200 p-5 rounded-2xl shadow-xs">
-          <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Church Members</p>
+          <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Church Profiles</p>
           <p id="statMembers" class="text-3xl font-black text-blue-600 mt-1">-</p>
         </div>
       </div>
@@ -128,7 +138,7 @@
           <input
             type="text"
             id="adminSearch"
-            placeholder="Search by member name or phone..."
+            placeholder="Search by member name, phone, or category..."
             class="w-full py-3.5 pl-11 pr-4 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-600 focus:bg-white transition text-sm font-medium"
           />
         </div>
@@ -136,7 +146,7 @@
         <!-- Directory Live Feed -->
         <div id="adminResults" class="flex flex-col gap-3 max-h-[30rem] overflow-y-auto pt-1">
           <div class="text-center py-10 bg-slate-50 border border-dashed border-slate-200 rounded-2xl">
-            <p class="text-xs font-medium text-slate-400">Type a member name above to pull profile and address</p>
+            <p class="text-xs font-medium text-slate-400">Loading church directory...</p>
           </div>
         </div>
       </div>
@@ -145,6 +155,13 @@
   </div>
 
   <script>
+    // Browser bfcache protection
+    window.addEventListener('pageshow', function (event) {
+      if (event.persisted) {
+        window.location.reload();
+      }
+    });
+
     function toggleSidebar() {
       const sidebar = document.getElementById("sidebar");
       const backdrop = document.getElementById("sidebarBackdrop");
@@ -159,29 +176,71 @@
       }
     }
 
-    let activeServiceId = null;
+    let selectedServiceId = null;
 
-    async function loadStats() {
+    async function loadServices() {
       try {
-        const res = await fetch(`/api/service/active`);
-        const service = await res.json();
-        activeServiceId = service.id;
+        const res = await fetch('/api/services');
+        const services = await res.json();
+        const selector = document.getElementById('adminServiceSelector');
 
-        const statsRes = await fetch(`/api/admin/stats?service_id=${activeServiceId}`);
-        const stats = await statsRes.json();
-        document.getElementById("statChecked").textContent = stats.total_checked_in;
-        document.getElementById("statMembers").textContent = stats.total_members;
+        if (!services || services.length === 0) {
+          selector.innerHTML = '<option value="">No services registered</option>';
+          return;
+        }
+
+        selector.innerHTML = services.map(s => 
+          `<option value="${s.id}">${s.service_name}</option>`
+        ).join('');
+
+        selectedServiceId = services[0].id;
+        selector.value = selectedServiceId;
+        loadAdminStats(selectedServiceId);
+        
+        // Auto-load all members as soon as services resolve
+        searchMembers("");
       } catch (err) {
-        console.error("Failed to load stats", err);
+        console.error("Failed to load services list", err);
+      }
+    }
+
+    function switchAdminService(serviceId) {
+      if (!serviceId) return;
+      selectedServiceId = parseInt(serviceId);
+      loadAdminStats(selectedServiceId);
+    }
+
+    async function loadAdminStats(serviceId) {
+      if (!serviceId) return;
+      try {
+        const res = await fetch(`/api/admin/stats?service_id=${serviceId}`);
+        if (!res.ok) throw new Error("Could not fetch stats");
+        const data = await res.json();
+
+        document.getElementById("statChecked").textContent = data.total_checked_in;
+        document.getElementById("statMembers").textContent = data.total_members;
+      } catch (err) {
+        console.error("Failed to load admin stats", err);
       }
     }
 
     function exportAttendanceCSV() {
-      if (!activeServiceId) {
-        alert("No active service available to export.");
+      if (!selectedServiceId) {
+        alert("Please select a service before exporting.");
         return;
       }
-      window.location.href = `/api/admin/export/attendance?service_id=${activeServiceId}`;
+      window.location.href = `/api/admin/export/attendance?service_id=${selectedServiceId}`;
+    }
+
+    function focusDirectory(event) {
+      event.preventDefault();
+      const dirEl = document.getElementById("directory");
+      const inputEl = document.getElementById("adminSearch");
+      if (dirEl) {
+        dirEl.scrollIntoView({ behavior: 'smooth' });
+        if (inputEl) inputEl.focus();
+      }
+      searchMembers("");
     }
 
     const adminSearch = document.getElementById("adminSearch");
@@ -191,25 +250,26 @@
     adminSearch.addEventListener("input", (e) => {
       clearTimeout(timer);
       const q = e.target.value.trim();
-      if (q.length < 1) {
-        adminResults.innerHTML = `
-          <div class="text-center py-10 bg-slate-50 border border-dashed border-slate-200 rounded-2xl">
-            <p class="text-xs font-medium text-slate-400">Type a member name above to pull profile and address</p>
-          </div>`;
-        return;
-      }
       timer = setTimeout(() => searchMembers(q), 250);
     });
 
     async function searchMembers(query) {
       try {
-        const res = await fetch(`/api/admin/members/search?q=${encodeURIComponent(query)}`);
-        const members = await res.json();
+        let members = [];
+        // If query is empty, pull all members through the roster endpoint
+        if (!query || query.trim().length === 0) {
+          if (!selectedServiceId) return;
+          const res = await fetch(`/api/members/roster?service_id=${selectedServiceId}`);
+          members = await res.json();
+        } else {
+          const res = await fetch(`/api/admin/members/search?q=${encodeURIComponent(query)}`);
+          members = await res.json();
+        }
 
-        if (members.length === 0) {
+        if (!members || members.length === 0) {
           adminResults.innerHTML = `
-            <div class="text-center py-8 bg-slate-50 rounded-2xl">
-              <p class="text-xs text-slate-500 font-medium">No members found matching that search</p>
+            <div class="text-center py-8 bg-slate-50 rounded-2xl border border-slate-200">
+              <p class="text-xs text-slate-500 font-medium">No church profiles match that query.</p>
             </div>`;
           return;
         }
@@ -220,7 +280,7 @@
               <div>
                 <h3 class="font-bold text-slate-900 text-base">${m.first_name} ${m.last_name}</h3>
                 <span class="inline-block mt-0.5 px-2.5 py-0.5 bg-blue-100 text-blue-700 text-[11px] font-bold rounded-lg">
-                  ${m.department || 'General Member'}
+                  ${m.category || m.person_type || 'Member'}
                 </span>
               </div>
               <span class="text-[11px] font-semibold text-slate-400 bg-white border border-slate-200 px-2 py-1 rounded-md">ID: #${m.id}</span>
@@ -254,11 +314,13 @@
           </div>
         `).join("");
       } catch (err) {
-        console.error(err);
+        console.error("Member directory search error:", err);
       }
     }
 
-    loadStats();
+    document.addEventListener("DOMContentLoaded", () => {
+      loadServices();
+    });
   </script>
 </body>
 </html>
