@@ -1,6 +1,7 @@
 import os
 import io
 import csv
+from datetime import date
 from typing import Optional
 from fastapi import FastAPI, Depends, Form, Request, status, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse, FileResponse, Response
@@ -42,6 +43,9 @@ def no_cache_file(path: str) -> FileResponse:
     return res
 
 # --- Pydantic Models ---
+class CreateServiceRequest(BaseModel):
+    service_name: str
+
 class QuickRegisterRequest(BaseModel):
     first_name: str
     last_name: str
@@ -58,7 +62,6 @@ class CheckInRequest(BaseModel):
 # --- Authentication & Page Routes ---
 @app.get("/login", response_class=HTMLResponse)
 def serve_login(request: Request):
-    # If already logged in, redirect directly to appropriate dashboard
     role = request.session.get("role")
     if role == "leader":
         return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
@@ -105,7 +108,6 @@ def serve_home(request: Request):
 @app.get("/admin")
 def serve_admin(request: Request):
     role = request.session.get("role")
-    # Redirect ushers cleanly back to the home portal instead of throwing a JSON error
     if role == "usher":
         return RedirectResponse(url="/?error=admin_restricted", status_code=status.HTTP_303_SEE_OTHER)
     if role != "leader":
@@ -116,12 +118,45 @@ def serve_admin(request: Request):
 def serve_logo():
     return FileResponse("logo.png")
 
-# --- Service & Check-In Endpoints (MySQL) ---
+# --- Service Endpoints ---
+@app.get("/api/services")
+def list_services(db: Session = Depends(get_db)):
+    services = db.query(models.Service).order_by(models.Service.id.desc()).all()
+    if not services:
+        today_str = date.today().strftime("%b %d, %Y")
+        initial = models.Service(service_name=f"Sunday Celebration - {today_str}", is_active=True)
+        db.add(initial)
+        db.commit()
+        db.refresh(initial)
+        services = [initial]
+
+    return [
+        {
+            "id": s.id,
+            "service_name": s.service_name,
+            "is_active": s.is_active
+        }
+        for s in services
+    ]
+
+@app.post("/api/services/create")
+def create_service(req: CreateServiceRequest, db: Session = Depends(get_db)):
+    clean_name = req.service_name.strip()
+    if not clean_name:
+        raise HTTPException(status_code=400, detail="Service name cannot be empty")
+        
+    new_srv = models.Service(service_name=clean_name, is_active=True)
+    db.add(new_srv)
+    db.commit()
+    db.refresh(new_srv)
+    return {"id": new_srv.id, "service_name": new_srv.service_name}
+
 @app.get("/api/service/active")
 def get_active_service(db: Session = Depends(get_db)):
-    service = db.query(models.Service).filter(models.Service.is_active == True).first()
+    service = db.query(models.Service).order_by(models.Service.id.desc()).first()
     if not service:
-        service = models.Service(service_name="Sunday Celebration Service", is_active=True)
+        today_str = date.today().strftime("%b %d, %Y")
+        service = models.Service(service_name=f"Sunday Celebration Service - {today_str}", is_active=True)
         db.add(service)
         db.commit()
         db.refresh(service)
@@ -132,6 +167,7 @@ def get_active_service(db: Session = Depends(get_db)):
         "name": service.service_name
     }
 
+# --- Attendance & Member Search Endpoints ---
 @app.get("/api/attendance/stats")
 def get_attendance_stats(service_id: int, db: Session = Depends(get_db)):
     total = db.query(models.Attendance).filter(models.Attendance.service_id == service_id).count()
@@ -297,7 +333,7 @@ def quick_register(req: QuickRegisterRequest, db: Session = Depends(get_db)):
         "category": new_member.category
     }
 
-# --- Leadership / Admin Endpoints (MySQL) ---
+# --- Leadership / Admin Endpoints ---
 @app.get("/api/admin/stats")
 def get_admin_stats(service_id: int, request: Request, db: Session = Depends(get_db)):
     if request.session.get("role") != "leader":

@@ -72,6 +72,13 @@
   </div>
 
   <script>
+    // Handles browser back/forward cache securely
+    window.addEventListener('pageshow', function (event) {
+      if (event.persisted) {
+        window.location.reload();
+      }
+    });
+
     function switchTab(role) {
       const tabUsher = document.getElementById("tabUsher");
       const tabLeader = document.getElementById("tabLeader");

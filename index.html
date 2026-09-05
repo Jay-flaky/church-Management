@@ -301,27 +301,38 @@
     }
 
     async function loadActiveService() {
+      const selector = document.getElementById('serviceSelector');
+      if (!selector) return;
+
       try {
         const res = await fetch('/api/services');
-        if (!res.ok) throw new Error('Could not fetch services list');
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const services = await res.json();
-        const selector = document.getElementById('serviceSelector');
 
-        if (!services || services.length === 0) {
-          selector.innerHTML = '<option value="">No services found</option>';
+        if (services && services.length > 0) {
+          selector.innerHTML = services.map(s => 
+            `<option value="${s.id}">${s.service_name}</option>`
+          ).join('');
+
+          currentServiceId = services[0].id;
+          selector.value = currentServiceId;
+          loadStats();
           return;
         }
-
-        selector.innerHTML = services.map(s => 
-          `<option value="${s.id}">${s.service_name}</option>`
-        ).join('');
-
-        // Select the most recent service by default
-        currentServiceId = services[0].id;
-        selector.value = currentServiceId;
-        loadStats();
       } catch (err) {
-        console.error("Service error:", err);
+        console.warn("Primary /api/services failed, trying fallback...", err);
+      }
+
+      // Fallback to active route if array listing fails
+      try {
+        const fallbackRes = await fetch('/api/service/active');
+        const fallbackData = await fallbackRes.json();
+        currentServiceId = fallbackData.id;
+        selector.innerHTML = `<option value="${fallbackData.id}">${fallbackData.service_name || 'Sunday Celebration Service'}</option>`;
+        loadStats();
+      } catch (e) {
+        console.error("Critical service load error:", e);
+        selector.innerHTML = '<option value="">Offline - Refresh page</option>';
       }
     }
 
