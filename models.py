@@ -22,7 +22,6 @@ class Member(Base):
     phone = Column(String(30), nullable=True)
     residential_address = Column(Text, nullable=True)
 
-    # --- New Status & Category Fields ---
     person_type = Column(
         Enum("Member", "Visitor", name="person_type_enum"),
         default="Member",
@@ -43,9 +42,7 @@ class Member(Base):
         ),
         default="General",
         nullable=False
-   
     )
-    # ------------------------------------
 
     created_at = Column(DateTime, default=datetime.utcnow)
 
@@ -65,3 +62,13 @@ class Attendance(Base):
     __table_args__ = (
         UniqueConstraint("service_id", "member_id", name="unique_service_member"),
     )
+
+class User(Base):
+    __tablename__ = "users"
+
+    id = Column(Integer, primary_key=True, index=True)
+    username = Column(String(100), unique=True, index=True, nullable=False)
+    hashed_password = Column(String(255), nullable=False)
+    role = Column(String(50), nullable=False)  # "usher" or "leader"
+    full_name = Column(String(150), nullable=True)
+    is_active = Column(Boolean, default=True)
