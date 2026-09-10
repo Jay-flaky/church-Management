@@ -40,14 +40,14 @@
           <span>Roster Dashboard</span>
         </a>
 
-        <button onclick="openModal()" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 hover:text-slate-900 transition text-left">
+        <button onclick="openModal()" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 hover:text-slate-900 transition text-left cursor-pointer">
           <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/>
           </svg>
           <span>Quick Register</span>
         </button>
 
-        <button onclick="openDirectoryModal()" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 hover:text-slate-900 transition text-left">
+        <button onclick="openDirectoryModal()" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 hover:text-slate-900 transition text-left cursor-pointer">
           <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
           </svg>
@@ -73,7 +73,7 @@
   <div class="flex-1 flex flex-col min-w-0">
     <!-- Top Mobile Header Bar: Hamburger Left, Logo Right -->
     <header class="md:hidden w-full bg-white border-b border-slate-200 px-4 h-16 flex items-center justify-between sticky top-0 z-30">
-      <button onclick="toggleSidebar()" class="p-2 text-slate-600 hover:bg-slate-100 rounded-xl transition">
+      <button onclick="toggleSidebar()" class="p-2 text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer">
         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
         </svg>
@@ -84,18 +84,16 @@
       </a>
     </header>
 
+    <!-- Main Central Attendance Workspace -->
     <main class="flex-1 max-w-2xl w-full mx-auto p-4 sm:p-8 flex flex-col items-center gap-6">
-      <!-- Interactive Service Selector, Creation & Deletion -->
+      <!-- Interactive Service Selector & Quick Creation -->
       <div class="flex items-center gap-2 bg-white border border-slate-200 p-1.5 px-3 rounded-2xl shadow-xs max-w-full">
         <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
-        <select id="serviceSelector" onchange="onServiceChange(this.value)" class="bg-transparent text-xs font-bold text-slate-800 focus:outline-none cursor-pointer truncate max-w-[170px] sm:max-w-xs">
+        <select id="serviceSelector" onchange="onServiceChange(this.value)" class="bg-transparent text-xs font-bold text-slate-800 focus:outline-none cursor-pointer truncate max-w-[220px] sm:max-w-xs">
           <option value="">Loading services...</option>
         </select>
         <button onclick="promptCreateService()" class="text-[11px] font-extrabold text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded-xl transition shrink-0 cursor-pointer">
           + New
-        </button>
-        <button onclick="promptDeleteService()" title="Delete active service" class="text-[11px] font-extrabold text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 px-2.5 py-1 rounded-xl transition shrink-0 cursor-pointer">
-          ✕ Delete
         </button>
       </div>
 
@@ -127,7 +125,7 @@
             autocomplete="off"
             class="w-full py-4 pl-11 pr-12 text-base rounded-2xl bg-white border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10 transition shadow-xs"
           />
-          <button id="clearBtn" onclick="clearSearch()" class="hidden absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-lg">✕</button>
+          <button id="clearBtn" onclick="clearSearch()" class="hidden absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-lg cursor-pointer">✕</button>
         </div>
 
         <div class="flex gap-2 w-full">
@@ -374,33 +372,6 @@
       } catch (err) {
         console.error("Creation error:", err);
         alert("Network error while creating service.");
-      }
-    }
-
-    async function promptDeleteService() {
-      if (!currentServiceId) return;
-
-      const selector = document.getElementById('serviceSelector');
-      const serviceName = selector.options[selector.selectedIndex]?.text || "this service";
-
-      const confirmed = confirm(`Are you sure you want to delete "${serviceName}"?\n\nAll attendance records associated with this session will be permanently erased.`);
-      if (!confirmed) return;
-
-      try {
-        const res = await fetch(`/api/services/${currentServiceId}`, {
-          method: 'DELETE'
-        });
-
-        const data = await res.json();
-        if (res.ok) {
-          alert(data.message || "Service deleted successfully.");
-          await loadActiveService();
-        } else {
-          alert(data.detail || "Could not delete service.");
-        }
-      } catch (err) {
-        console.error("Delete service error:", err);
-        alert("Network error while deleting service.");
       }
     }
 

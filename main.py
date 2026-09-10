@@ -19,7 +19,8 @@ Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="CFCC Attendance Portal")
 
-# Session Cookie Configuration
+# Environment & Session Security Configuration
+ENVIRONMENT = os.getenv("ENVIRONMENT", "production")
 SECRET_KEY = os.getenv("SESSION_SECRET", "cfcc-super-secret-church-key-2026")
 SESSION_COOKIE_NAME = "cfcc_auth_session"
 
@@ -29,13 +30,34 @@ app.add_middleware(
     session_cookie=SESSION_COOKIE_NAME,
     max_age=14 * 86400,
     same_site="lax",
-    https_only=False
+    https_only=(ENVIRONMENT == "production")  # Enforces secure transmission over HTTPS
 )
 
 CREDENTIALS = {
-    "usher": {"password": "usher123@cfcc", "role": "usher"},
-    "leader": {"password": "pastor123@cfcc", "role": "leader"}
+    "usher": {"password": os.getenv("USHER_PASSWORD", "usher123@cfcc"), "role": "usher"},
+    "leader": {"password": os.getenv("LEADER_PASSWORD", "pastor123@cfcc"), "role": "leader"}
 }
+
+# --- Security Dependencies (RBAC) ---
+def require_authenticated_user(request: Request) -> str:
+    """Blocks any request that does not have an active usher or leader session."""
+    role = request.session.get("role")
+    if role not in ["usher", "leader"]:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, 
+            detail="Authentication required. Please log in."
+        )
+    return role
+
+def require_leader(request: Request) -> str:
+    """Restricts access exclusively to Pastoral Leadership."""
+    role = request.session.get("role")
+    if role != "leader":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, 
+            detail="Pastoral Leadership access required."
+        )
+    return role
 
 # Helper to prevent browser caching on authenticated pages (bfcache fix)
 def no_cache_file(path: str) -> FileResponse:
@@ -44,6 +66,15 @@ def no_cache_file(path: str) -> FileResponse:
     res.headers["Pragma"] = "no-cache"
     res.headers["Expires"] = "0"
     return res
+
+def sanitize_csv_cell(value: Optional[str]) -> str:
+    """Neutralizes formula injection vulnerability in spreadsheet applications."""
+    if not value:
+        return ""
+    val_str = str(value).strip()
+    if val_str.startswith(("=", "+", "-", "@", "\t", "\r")):
+        return f"'{val_str}"
+    return val_str
 
 # --- Pydantic Models ---
 class CreateServiceRequest(BaseModel):
@@ -74,7 +105,6 @@ class CheckInRequest(BaseModel):
 # --- Authentication & Page Routes ---
 @app.get("/login", response_class=HTMLResponse)
 def serve_login(request: Request):
-    # If explicitly coming from logout, ensure session is wiped and render login page directly
     if request.query_params.get("status") == "logged_out":
         request.session.clear()
         res = no_cache_file("login.html")
@@ -106,11 +136,9 @@ def login(request: Request, access_code: str = Form(...), login_type: str = Form
 
 @app.get("/logout")
 def logout(request: Request):
-    # 1. Clear server-side session dictionary
     request.session.pop("role", None)
     request.session.clear()
     
-    # 2. Return an HTML clearing page to delete the cookie client-side and redirect
     content = f"""
     <!DOCTYPE html>
     <html lang="en">
@@ -121,17 +149,14 @@ def logout(request: Request):
         <meta http-equiv="Expires" content="0" />
         <title>Logging Out...</title>
         <script>
-          // Clear cookies across path, host, and domain
           document.cookie = "{SESSION_COOKIE_NAME}=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; max-age=0;";
           document.cookie = "{SESSION_COOKIE_NAME}=; path=/; domain=" + window.location.hostname + "; expires=Thu, 01 Jan 1970 00:00:00 GMT; max-age=0;";
           document.cookie = "session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; max-age=0;";
           document.cookie = "session=; path=/; domain=" + window.location.hostname + "; expires=Thu, 01 Jan 1970 00:00:00 GMT; max-age=0;";
 
-          // Clear client caches
           sessionStorage.clear();
           localStorage.clear();
 
-          // Hard navigate to login
           window.location.replace("/login?status=logged_out");
         </script>
       </head>
@@ -181,9 +206,9 @@ def serve_admin(request: Request):
 def serve_logo():
     return FileResponse("logo.png")
 
-# --- Service Endpoints ---
+# --- Service Endpoints (Protected) ---
 @app.get("/api/services")
-def list_services(db: Session = Depends(get_db)):
+def list_services(db: Session = Depends(get_db), _: str = Depends(require_authenticated_user)):
     services = db.query(models.Service).order_by(models.Service.id.desc()).all()
     if not services:
         today_str = date.today().strftime("%b %d, %Y")
@@ -203,7 +228,7 @@ def list_services(db: Session = Depends(get_db)):
     ]
 
 @app.post("/api/services/create")
-def create_service(req: CreateServiceRequest, db: Session = Depends(get_db)):
+def create_service(req: CreateServiceRequest, db: Session = Depends(get_db), _: str = Depends(require_authenticated_user)):
     clean_name = req.service_name.strip()
     if not clean_name:
         raise HTTPException(status_code=400, detail="Service name cannot be empty")
@@ -215,7 +240,7 @@ def create_service(req: CreateServiceRequest, db: Session = Depends(get_db)):
     return {"id": new_srv.id, "service_name": new_srv.service_name}
 
 @app.get("/api/service/active")
-def get_active_service(db: Session = Depends(get_db)):
+def get_active_service(db: Session = Depends(get_db), _: str = Depends(require_authenticated_user)):
     service = db.query(models.Service).order_by(models.Service.id.desc()).first()
     if not service:
         today_str = date.today().strftime("%b %d, %Y")
@@ -229,35 +254,27 @@ def get_active_service(db: Session = Depends(get_db)):
         "service_name": service.service_name,
         "name": service.service_name
     }
-@app.delete("/api/services/{service_id}")
-def delete_service(service_id: int, request: Request, db: Session = Depends(get_db)):
-    role = request.session.get("role")
-    if role not in ["usher", "leader"]:
-        raise HTTPException(status_code=403, detail="Unauthorized access")
 
-    # 1. Verify the service exists
+@app.delete("/api/services/{service_id}")
+def delete_service(service_id: int, db: Session = Depends(get_db), _: str = Depends(require_leader)):
+    """Only Pastoral Leadership can permanently delete a service session."""
     srv = db.query(models.Service).filter(models.Service.id == service_id).first()
     if not srv:
         raise HTTPException(status_code=404, detail="Service session not found")
 
-    # 2. Prevent deleting the only remaining service
     total_services = db.query(models.Service).count()
     if total_services <= 1:
         raise HTTPException(status_code=400, detail="Cannot delete the only existing service session.")
 
-    # 3. Clean up linked attendance records first, then delete the service
     db.query(models.Attendance).filter(models.Attendance.service_id == service_id).delete()
     db.delete(srv)
     db.commit()
 
     return {"status": "success", "message": f"Service '{srv.service_name}' and its records have been removed."}
 
-# --- Member Management Endpoints ---
+# --- Member Management Endpoints (Protected) ---
 @app.post("/api/admin/members/update")
-def update_member_profile(req: UpdateMemberRequest, request: Request, db: Session = Depends(get_db)):
-    if request.session.get("role") != "leader":
-        raise HTTPException(status_code=403, detail="Pastoral leadership access required to edit profiles.")
-
+def update_member_profile(req: UpdateMemberRequest, db: Session = Depends(get_db), _: str = Depends(require_leader)):
     member = db.query(models.Member).filter(models.Member.id == req.member_id).first()
     if not member:
         raise HTTPException(status_code=404, detail="Member record not found.")
@@ -273,14 +290,14 @@ def update_member_profile(req: UpdateMemberRequest, request: Request, db: Sessio
     db.refresh(member)
     return {"status": "success", "message": "Profile updated successfully."}
 
-# --- Attendance & Member Search Endpoints ---
+# --- Attendance & Member Search Endpoints (Protected) ---
 @app.get("/api/attendance/stats")
-def get_attendance_stats(service_id: int, db: Session = Depends(get_db)):
+def get_attendance_stats(service_id: int, db: Session = Depends(get_db), _: str = Depends(require_authenticated_user)):
     total = db.query(models.Attendance).filter(models.Attendance.service_id == service_id).count()
     return {"total_checked_in": total}
 
 @app.get("/api/members/search")
-def search_members(q: str, service_id: int, db: Session = Depends(get_db)):
+def search_members(q: str, service_id: int, db: Session = Depends(get_db), _: str = Depends(require_authenticated_user)):
     search_term = f"%{q}%"
     members = db.query(models.Member).filter(
         or_(
@@ -309,7 +326,7 @@ def search_members(q: str, service_id: int, db: Session = Depends(get_db)):
     ]
 
 @app.get("/api/members/roster")
-def get_service_roster(service_id: int, db: Session = Depends(get_db)):
+def get_service_roster(service_id: int, db: Session = Depends(get_db), _: str = Depends(require_authenticated_user)):
     members = db.query(models.Member).order_by(models.Member.first_name.asc()).all()
     checked_in = db.query(models.Attendance.member_id).filter(
         models.Attendance.service_id == service_id
@@ -331,7 +348,7 @@ def get_service_roster(service_id: int, db: Session = Depends(get_db)):
     ]
 
 @app.post("/api/attendance/toggle")
-def toggle_attendance(req: CheckInRequest, db: Session = Depends(get_db)):
+def toggle_attendance(req: CheckInRequest, db: Session = Depends(get_db), _: str = Depends(require_authenticated_user)):
     records = db.query(models.Attendance).filter(
         models.Attendance.service_id == req.service_id,
         models.Attendance.member_id == req.member_id
@@ -351,25 +368,8 @@ def toggle_attendance(req: CheckInRequest, db: Session = Depends(get_db)):
             db.rollback()
         return {"status": "marked", "is_checked_in": True, "member_id": req.member_id}
 
-@app.post("/api/attendance/checkin")
-def check_in(req: CheckInRequest, db: Session = Depends(get_db)):
-    existing = db.query(models.Attendance).filter(
-        models.Attendance.service_id == req.service_id,
-        models.Attendance.member_id == req.member_id
-    ).first()
-
-    if not existing:
-        attendance = models.Attendance(service_id=req.service_id, member_id=req.member_id)
-        db.add(attendance)
-        try:
-            db.commit()
-        except IntegrityError:
-            db.rollback()
-
-    return {"status": "ok"}
-
 @app.post("/api/members/quick-register")
-def quick_register(req: QuickRegisterRequest, db: Session = Depends(get_db)):
+def quick_register(req: QuickRegisterRequest, db: Session = Depends(get_db), _: str = Depends(require_authenticated_user)):
     clean_first = req.first_name.strip()
     clean_last = req.last_name.strip()
     clean_phone = req.phone.strip() if req.phone else None
@@ -433,12 +433,9 @@ def quick_register(req: QuickRegisterRequest, db: Session = Depends(get_db)):
         "category": new_member.category
     }
 
-# --- Leadership / Admin Endpoints ---
+# --- Leadership / Admin Endpoints (Protected) ---
 @app.get("/api/admin/stats")
-def get_admin_stats(service_id: int, request: Request, db: Session = Depends(get_db)):
-    if request.session.get("role") != "leader":
-        raise HTTPException(status_code=403, detail="Leadership access required")
-
+def get_admin_stats(service_id: int, db: Session = Depends(get_db), _: str = Depends(require_leader)):
     total_checked = db.query(models.Attendance).filter(models.Attendance.service_id == service_id).count()
     total_members = db.query(models.Member).count()
 
@@ -448,10 +445,7 @@ def get_admin_stats(service_id: int, request: Request, db: Session = Depends(get
     }
 
 @app.get("/api/admin/members/search")
-def admin_member_search(q: str, request: Request, db: Session = Depends(get_db)):
-    if request.session.get("role") != "leader":
-        raise HTTPException(status_code=403, detail="Leadership access required")
-
+def admin_member_search(q: str, db: Session = Depends(get_db), _: str = Depends(require_leader)):
     search_term = f"%{q}%"
     members = db.query(models.Member).filter(
         or_(
@@ -475,10 +469,7 @@ def admin_member_search(q: str, request: Request, db: Session = Depends(get_db))
     ]
 
 @app.get("/api/admin/export/attendance")
-def export_attendance_csv(service_id: int, request: Request, db: Session = Depends(get_db)):
-    if request.session.get("role") != "leader":
-        return RedirectResponse(url="/login?error=admin_required", status_code=status.HTTP_303_SEE_OTHER)
-
+def export_attendance_csv(service_id: int, db: Session = Depends(get_db), _: str = Depends(require_leader)):
     records = db.query(models.Attendance, models.Member).join(
         models.Member, models.Attendance.member_id == models.Member.id
     ).filter(models.Attendance.service_id == service_id).all()
@@ -489,12 +480,12 @@ def export_attendance_csv(service_id: int, request: Request, db: Session = Depen
 
     for att, mem in records:
         writer.writerow([
-            mem.first_name,
-            mem.last_name,
-            mem.phone or "",
-            mem.person_type or "",
-            mem.category or "",
-            mem.residential_address or "",
+            sanitize_csv_cell(mem.first_name),
+            sanitize_csv_cell(mem.last_name),
+            sanitize_csv_cell(mem.phone),
+            sanitize_csv_cell(mem.person_type),
+            sanitize_csv_cell(mem.category),
+            sanitize_csv_cell(mem.residential_address),
             att.checked_in_at.strftime("%Y-%m-%d %H:%M:%S") if att.checked_in_at else ""
         ])
 
