@@ -9,15 +9,4 @@ bcrypt
 pymysql
 cryptography
 python-dotenv
-slowapifastapi
-uvicorn
-sqlalchemy
-starlette
-itsdangerous
-python-multipart
-passlib
-bcrypt
-pymysql
-cryptography
-python-dotenv
 slowapi
