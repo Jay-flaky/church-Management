@@ -1,8 +1,9 @@
 fastapi
 uvicorn
 sqlalchemy
+starlette
+passlib
+bcrypt
 pymysql
 cryptography
-itsdangerous
-python-multipart
 python-dotenv
