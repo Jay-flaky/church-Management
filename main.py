@@ -7,9 +7,15 @@ from fastapi import FastAPI, Depends, Form, Request, status, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse, FileResponse, Response
 from pydantic import BaseModel
 from starlette.middleware.sessions import SessionMiddleware
+from starlette.middleware.base import BaseHTTPMiddleware
 from sqlalchemy.orm import Session
 from sqlalchemy import or_, func
 from sqlalchemy.exc import IntegrityError
+from passlib.context import CryptContext
+
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.util import get_remote_address
+from slowapi.errors import RateLimitExceeded
 
 from database import engine, get_db, Base
 import models
@@ -17,12 +23,65 @@ import models
 # Create database tables if they do not exist
 Base.metadata.create_all(bind=engine)
 
+# Initialize Password Hashing Context
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+
+def verify_password(plain_password: str, hashed_password: str) -> bool:
+    return pwd_context.verify(plain_password, hashed_password)
+
+def get_password_hash(password: str) -> str:
+    return pwd_context.hash(password)
+
+# Automatic User Seeder (Seeds default accounts with bcrypt hashes if table is empty)
+def init_default_users():
+    db: Session = next(get_db())
+    try:
+        if db.query(models.User).count() == 0:
+            usher_user = models.User(
+                username="usher",
+                hashed_password=get_password_hash(os.getenv("USHER_PASSWORD", "usher123@cfcc")),
+                role="usher",
+                full_name="Default Usher",
+                is_active=True
+            )
+            leader_user = models.User(
+                username="pastor",
+                hashed_password=get_password_hash(os.getenv("LEADER_PASSWORD", "pastor123@cfcc")),
+                role="leader",
+                full_name="Pastoral Leadership",
+                is_active=True
+            )
+            db.add_all([usher_user, leader_user])
+            db.commit()
+    finally:
+        db.close()
+
+init_default_users()
+
 app = FastAPI(title="CFCC Attendance Portal")
+
+# Brute-Force Rate Limiter Setup
+limiter = Limiter(key_func=get_remote_address)
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 # Environment & Session Security Configuration
 ENVIRONMENT = os.getenv("ENVIRONMENT", "production")
 SECRET_KEY = os.getenv("SESSION_SECRET", "cfcc-super-secret-church-key-2026")
 SESSION_COOKIE_NAME = "cfcc_auth_session"
+
+# Security Headers Middleware
+class SecurityHeadersMiddleware(BaseHTTPMiddleware):
+    async def dispatch(self, request: Request, call_next):
+        response = await call_next(request)
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        if ENVIRONMENT == "production":
+            response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+        return response
+
+app.add_middleware(SecurityHeadersMiddleware)
 
 app.add_middleware(
     SessionMiddleware, 
@@ -30,17 +89,12 @@ app.add_middleware(
     session_cookie=SESSION_COOKIE_NAME,
     max_age=14 * 86400,
     same_site="lax",
-    https_only=(ENVIRONMENT == "production")  # Enforces secure transmission over HTTPS
+    https_only=(ENVIRONMENT == "production")
 )
-
-CREDENTIALS = {
-    "usher": {"password": os.getenv("USHER_PASSWORD", "usher123@cfcc"), "role": "usher"},
-    "leader": {"password": os.getenv("LEADER_PASSWORD", "pastor123@cfcc"), "role": "leader"}
-}
 
 # --- Security Dependencies (RBAC) ---
 def require_authenticated_user(request: Request) -> str:
-    """Blocks any request that does not have an active usher or leader session."""
+    """Blocks any request without an active usher or leader session."""
     role = request.session.get("role")
     if role not in ["usher", "leader"]:
         raise HTTPException(
@@ -59,7 +113,7 @@ def require_leader(request: Request) -> str:
         )
     return role
 
-# Helper to prevent browser caching on authenticated pages (bfcache fix)
+# Helper to prevent browser caching on authenticated pages (bfcache defense)
 def no_cache_file(path: str) -> FileResponse:
     res = FileResponse(path)
     res.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
@@ -120,17 +174,38 @@ def serve_login(request: Request):
     return no_cache_file("login.html")
 
 @app.post("/api/auth/login")
-def login(request: Request, access_code: str = Form(...), login_type: str = Form(...)):
-    user_data = CREDENTIALS.get(login_type)
-    if not user_data or access_code.strip() != user_data["password"]:
+@limiter.limit("5/minute")
+def login(
+    request: Request,
+    access_code: str = Form(...),
+    login_type: str = Form(...),
+    db: Session = Depends(get_db)
+):
+    target_username = "usher" if login_type == "usher" else "pastor"
+    
+    user = db.query(models.User).filter(
+        models.User.username == target_username,
+        models.User.is_active == True
+    ).first()
+
+    if not user or not verify_password(access_code.strip(), user.hashed_password):
+        return RedirectResponse(
+            url=f"/login?tab={login_type}&error=invalid",
+            status_code=status.HTTP_303_SEE_OTHER
+        )
+
+    if user.role != login_type:
         return RedirectResponse(
             url=f"/login?tab={login_type}&error=invalid",
             status_code=status.HTTP_303_SEE_OTHER
         )
 
     request.session.clear()
-    request.session["role"] = user_data["role"]
-    if user_data["role"] == "leader":
+    request.session["user_id"] = user.id
+    request.session["username"] = user.username
+    request.session["role"] = user.role
+
+    if user.role == "leader":
         return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
     return RedirectResponse(url="/", status_code=status.HTTP_303_SEE_OTHER)
 
