@@ -2,225 +2,467 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CFCC - Usher Attendance Check-In</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
+  <meta http-equiv="Pragma" content="no-cache">
+  <title>Usher Check-In Station | CFCC</title>
+
   <style>
-    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    :root {
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --success: #16a34a;
+      --success-bg: #dcfce7;
+      --warning: #d97706;
+      --warning-bg: #fef3c7;
+      --danger: #dc2626;
+      --radius: 12px;
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.05);
+      --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text-main);
+      padding: 1rem;
+      max-width: 720px;
+      margin: 0 auto;
+      padding-bottom: 5rem;
+    }
+
+    /* Top Sticky Header */
+    header {
+      position: sticky;
+      top: 0;
+      background: var(--bg);
+      padding: 0.5rem 0 1rem 0;
+      z-index: 10;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.75rem;
+    }
+
+    .station-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .headcount-pill {
+      background: var(--success-bg);
+      color: var(--success);
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 0.35rem 0.75rem;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .headcount-pill::before {
+      content: '';
+      width: 7px;
+      height: 7px;
+      background: var(--success);
+      border-radius: 50%;
+    }
+
+    /* Search & Action Bar */
+    .search-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .search-input-box {
+      position: relative;
+      flex: 1;
+    }
+
+    .search-input {
+      width: 100%;
+      height: 50px;
+      font-size: 1rem;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 0 2.5rem 0 1rem;
+      background: var(--surface);
+      color: var(--text-main);
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .search-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    .clear-btn {
+      position: absolute;
+      right: 0.75rem;
+      top: 50%;
+      transform: translateY(-50%);
+      background: #e2e8f0;
+      border: none;
+      color: var(--text-muted);
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      font-size: 0.85rem;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-new-visitor {
+      height: 50px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.9rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 10px;
+      padding: 0 1rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      white-space: nowrap;
+    }
+
+    .btn-new-visitor:active {
+      background: var(--primary-hover);
+    }
+
+    /* Filter Chips */
+    .filter-chips {
+      display: flex;
+      gap: 0.5rem;
+      overflow-x: auto;
+      padding: 0.75rem 0 0.25rem 0;
+      scrollbar-width: none;
+    }
+
+    .filter-chips::-webkit-scrollbar {
+      display: none;
+    }
+
+    .chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 9999px;
+      padding: 0.4rem 0.85rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .chip.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    /* Member Check-In Cards List */
+    .roster-list {
+      margin-top: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .member-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.85rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      box-shadow: var(--shadow-sm);
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .member-card.checked-in {
+      border-color: #86efac;
+      background: #f0fdf4;
+    }
+
+    .member-info {
+      flex: 1;
+      overflow: hidden;
+    }
+
+    .member-name {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .tag-visitor {
+      background: var(--warning-bg);
+      color: var(--warning);
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 0.15rem 0.45rem;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+
+    .member-sub {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 0.2rem;
+      display: flex;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+
+    /* Big Toggle Action Button (Planning Center style) */
+    .check-btn {
+      min-width: 105px;
+      height: 44px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background: #fff;
+      color: var(--text-main);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      transition: all 0.15s ease;
+    }
+
+    .check-btn.checked {
+      background: var(--success);
+      color: #fff;
+      border-color: var(--success);
+    }
+
+    .check-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* First-Timer Registration Drawer / Modal */
+    .drawer-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.4);
+      backdrop-filter: blur(2px);
+      z-index: 50;
+      display: none;
+      align-items: flex-end;
+    }
+
+    .drawer-content {
+      background: var(--surface);
+      width: 100%;
+      max-width: 720px;
+      margin: 0 auto;
+      border-radius: 20px 20px 0 0;
+      padding: 1.5rem;
+      max-height: 90vh;
+      overflow-y: auto;
+      animation: slideUp 0.2s ease-out;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+
+    .drawer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.25rem;
+    }
+
+    .drawer-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .drawer-close {
+      background: #f1f5f9;
+      border: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+
+    .form-group {
+      margin-bottom: 1rem;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 0.35rem;
+      text-transform: uppercase;
+    }
+
+    .form-control {
+      width: 100%;
+      height: 46px;
+      font-size: 0.95rem;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 0 0.85rem;
+      background: #fff;
+      outline: none;
+    }
+
+    .form-control:focus {
+      border-color: var(--primary);
+    }
+
+    .submit-btn {
+      width: 100%;
+      height: 50px;
+      background: var(--success);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 700;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      margin-top: 0.5rem;
+    }
+
+    .submit-btn:active {
+      background: #15803d;
+    }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex">
+<body>
 
-  <div id="sidebarBackdrop" onclick="toggleSidebar()" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-40 hidden md:hidden"></div>
-
-  <aside id="sidebar" class="fixed md:static inset-y-0 left-0 z-50 w-64 bg-white border-r border-slate-200 flex flex-col justify-between p-4 -translate-x-full md:translate-x-0 transition-transform duration-200 ease-in-out shrink-0">
-    <div class="flex flex-col gap-6">
-      <div class="flex items-center gap-3 px-2 py-1">
-        <a href="/">
-          <img src="/logo.png" alt="CFCC Logo" class="h-12 w-auto object-contain" onerror="this.style.display='none'" />
-        </a>
+  <!-- Sticky Station Bar -->
+  <header>
+    <div class="header-top">
+      <div class="station-title">
+        <span id="serviceNameLabel">Sunday Service</span>
       </div>
-
-      <nav class="flex flex-col gap-1 text-sm font-medium text-slate-600">
-        <a href="/" class="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-blue-50 text-blue-600 font-semibold shadow-xs">
-          <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
-          </svg>
-          <span>Usher Check-In</span>
-        </a>
-
-        <!-- Dedicated Usher Roster Dashboard Link -->
-        <a href="/usher/dashboard" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 hover:text-slate-900 transition">
-          <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
-          </svg>
-          <span>Roster Dashboard</span>
-        </a>
-
-        <button onclick="openModal()" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 hover:text-slate-900 transition text-left cursor-pointer">
-          <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/>
-          </svg>
-          <span>Quick Register</span>
-        </button>
-
-        <button onclick="openDirectoryModal()" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 hover:text-slate-900 transition text-left cursor-pointer">
-          <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
-          </svg>
-          <span>Members & Roll</span>
-        </button>
-      </nav>
+      <div class="headcount-pill" id="liveHeadcount">
+        0 Present
+      </div>
     </div>
 
-    <!-- Desktop Sidebar Logout Button -->
-    <div class="flex flex-col gap-1 pt-4 border-t border-slate-200 text-sm font-medium text-slate-600">
-      <button type="button" onclick="performLogout()" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-rose-600 hover:bg-rose-50 transition text-left cursor-pointer">
-        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
-        </svg>
-        <span>Log Out</span>
+    <!-- Search + Quick Visitor Action -->
+    <div class="search-wrapper">
+      <div class="search-input-box">
+        <input 
+          type="text" 
+          id="searchInput" 
+          class="search-input" 
+          placeholder="Search name or phone..." 
+          autocomplete="off"
+          autocorrect="off"
+        />
+        <button class="clear-btn" id="clearBtn" onclick="clearSearch()">✕</button>
+      </div>
+      <button class="btn-new-visitor" onclick="openVisitorModal()">
+        + First-Timer
       </button>
-      <div class="px-3 py-2 text-xs text-slate-400 font-medium">
-        CFCC Usher v1.0
-      </div>
     </div>
-  </aside>
 
-  <div class="flex-1 flex flex-col min-w-0">
-    <!-- Top Mobile Header Bar: Hamburger Left, Logo Right -->
-    <header class="md:hidden w-full bg-white border-b border-slate-200 px-4 h-16 flex items-center justify-between sticky top-0 z-30">
-      <button onclick="toggleSidebar()" class="p-2 text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer">
-        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
-        </svg>
-      </button>
-
-      <a href="/" class="flex items-center">
-        <img src="/logo.png" alt="CFCC Logo" class="h-9 w-auto object-contain" onerror="this.style.display='none'" />
-      </a>
-    </header>
-
-    <!-- Main Central Attendance Workspace -->
-    <main class="flex-1 max-w-2xl w-full mx-auto p-4 sm:p-8 flex flex-col items-center gap-6">
-      <!-- Interactive Service Selector & Quick Creation -->
-      <div class="flex items-center gap-2 bg-white border border-slate-200 p-1.5 px-3 rounded-2xl shadow-xs max-w-full">
-        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
-        <select id="serviceSelector" onchange="onServiceChange(this.value)" class="bg-transparent text-xs font-bold text-slate-800 focus:outline-none cursor-pointer truncate max-w-[220px] sm:max-w-xs">
-          <option value="">Loading services...</option>
-        </select>
-        <button onclick="promptCreateService()" class="text-[11px] font-extrabold text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded-xl transition shrink-0 cursor-pointer">
-          + New
-        </button>
-      </div>
-
-      <div class="text-center flex flex-col items-center gap-2">
-        <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">
-          Sunday Service <br />
-          <span class="text-blue-600">Attendance Portal</span>
-        </h1>
-        <p class="text-sm text-slate-500 max-w-sm">
-          Quick search, check/uncheck members, and register newcomers on the fly.
-        </p>
-
-        <div class="mt-2 inline-flex items-center gap-3 px-5 py-2.5 bg-white border border-slate-200 rounded-2xl shadow-xs">
-          <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Checked In</span>
-          <div class="h-4 w-px bg-slate-200"></div>
-          <span id="counter" class="text-2xl font-black text-blue-600">0</span>
-        </div>
-      </div>
-
-      <div class="w-full flex flex-col gap-3 mt-2">
-        <div class="relative">
-          <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
-            🔍
-          </div>
-          <input
-            type="text"
-            id="searchInput"
-            placeholder="Search by name or phone..."
-            autocomplete="off"
-            class="w-full py-4 pl-11 pr-12 text-base rounded-2xl bg-white border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10 transition shadow-xs"
-          />
-          <button id="clearBtn" onclick="clearSearch()" class="hidden absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-lg cursor-pointer">✕</button>
-        </div>
-
-        <div class="flex gap-2 w-full">
-          <button onclick="openModal()" class="flex-1 py-3 px-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm rounded-xl shadow-md shadow-blue-500/15 flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer">
-            <span>+</span> Register Person
-          </button>
-          <button onclick="openDirectoryModal()" class="flex-1 py-3 px-3 bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 font-bold text-xs sm:text-sm rounded-xl shadow-xs flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer">
-            <span>📋</span> View Roll / List
-          </button>
-        </div>
-      </div>
-
-      <div id="resultsList" class="w-full flex flex-col gap-3">
-        <div class="text-center py-10 bg-white border border-dashed border-slate-200 rounded-2xl">
-          <p class="text-sm font-medium text-slate-400">Search for a member above to check in or uncheck</p>
-        </div>
-      </div>
-    </main>
-  </div>
-
-  <!-- Directory & Attendance Roll Modal -->
-  <div id="directoryModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50 hidden">
-    <div class="bg-white rounded-3xl p-6 sm:p-7 max-w-xl w-full shadow-2xl flex flex-col gap-4 max-h-[90vh]">
-      <div class="flex justify-between items-center pb-2 border-b border-slate-100">
-        <div>
-          <h3 class="text-lg font-bold text-slate-900">Members & Attendance Roll</h3>
-          <p class="text-xs text-slate-500">Live roster of checked-in attendees and full directory</p>
-        </div>
-        <button type="button" onclick="closeDirectoryModal()" class="text-slate-400 hover:text-slate-600 text-2xl leading-none cursor-pointer">&times;</button>
-      </div>
-
-      <div class="flex gap-2 bg-slate-100 p-1 rounded-xl">
-        <button id="tabCheckedIn" onclick="switchDirectoryTab('checked_in')" class="flex-1 py-2 text-xs font-bold rounded-lg bg-white shadow-xs text-blue-600 transition cursor-pointer">
-          Checked In (<span id="checkedInTabCount">0</span>)
-        </button>
-        <button id="tabAllMembers" onclick="switchDirectoryTab('all')" class="flex-1 py-2 text-xs font-bold rounded-lg text-slate-600 transition cursor-pointer">
-          All Profiles (<span id="allMembersTabCount">0</span>)
-        </button>
-      </div>
-
-      <input 
-        type="text" 
-        id="directorySearch" 
-        placeholder="Filter roll by name, phone, or category..." 
-        oninput="filterDirectoryList()"
-        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-blue-600 shadow-xs"
-      />
-
-      <div id="directoryListContainer" class="overflow-y-auto max-h-[50vh] flex flex-col gap-2.5 pr-1">
-        <div class="text-center py-8 text-xs text-slate-400">Loading directory records...</div>
-      </div>
+    <!-- Roster Filter Chips -->
+    <div class="filter-chips">
+      <div class="chip active" onclick="setFilter('all', this)">All Roster</div>
+      <div class="chip" onclick="setFilter('remaining', this)">Remaining</div>
+      <div class="chip" onclick="setFilter('checked_in', this)">Present</div>
+      <div class="chip" onclick="setFilter('Youth', this)">Youth</div>
+      <div class="chip" onclick="setFilter('Choir', this)">Choir</div>
+      <div class="chip" onclick="setFilter('Children', this)">Children</div>
     </div>
-  </div>
+  </header>
 
-  <!-- Quick Register Modal -->
-  <div id="registerModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50 hidden">
-    <div class="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl flex flex-col gap-5 max-h-[90vh] overflow-y-auto">
-      <div class="flex justify-between items-center">
-        <div>
-          <h3 class="text-xl font-bold text-slate-900">Quick Registration</h3>
-          <p class="text-xs text-slate-500 mt-0.5">Register and immediately mark present for this service</p>
-        </div>
-        <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-600 text-2xl leading-none cursor-pointer">&times;</button>
+  <!-- Member Cards Container -->
+  <main class="roster-list" id="rosterList">
+    <div style="text-align: center; color: var(--text-muted); padding: 3rem 1rem;">
+      Loading church roll...
+    </div>
+  </main>
+
+  <!-- First-Timer / Quick Add Drawer -->
+  <div class="drawer-overlay" id="visitorDrawer" onclick="closeOnOutside(event)">
+    <div class="drawer-content">
+      <div class="drawer-header">
+        <h3 class="drawer-title">Check In First-Timer</h3>
+        <button class="drawer-close" onclick="closeVisitorModal()">✕</button>
       </div>
 
-      <form onsubmit="submitRegistration(event)" class="flex flex-col gap-4">
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">First Name *</label>
-            <input type="text" id="regFirstName" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/10">
+      <form id="quickRegisterForm" onsubmit="handleQuickRegister(event)">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+          <div class="form-group">
+            <label>First Name *</label>
+            <input type="text" id="regFirst" class="form-control" placeholder="e.g. Kwaku" required />
           </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Last Name *</label>
-            <input type="text" id="regLastName" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/10">
+          <div class="form-group">
+            <label>Last Name *</label>
+            <input type="text" id="regLast" class="form-control" placeholder="e.g. Mensah" required />
           </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Person Type *</label>
-            <select id="regPersonType" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/10 bg-white">
-              <option value="Member">Member</option>
-              <option value="Visitor" selected>Visitor</option>
+        <div class="form-group">
+          <label>Phone Number (Ghana)</label>
+          <input type="tel" id="regPhone" class="form-control" placeholder="e.g. 0244123456" />
+        </div>
+
+        <div class="form-group">
+          <label>Residential Area / Suburb</label>
+          <input type="text" id="regAddress" class="form-control" placeholder="e.g. Mile 50, Adweso, Poly" />
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+          <div class="form-group">
+            <label>Person Type</label>
+            <select id="regPersonType" class="form-control">
+              <option value="Visitor" selected>First-Time Visitor</option>
+              <option value="Member">Regular Member</option>
             </select>
           </div>
-
-          <div>
-            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Category / Group *</label>
-            <select id="regCategory" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/10 bg-white">
+          <div class="form-group">
+            <label>Ministry / Wing</label>
+            <select id="regCategory" class="form-control">
               <option value="General" selected>General</option>
-              <option value="Pastor">Pastor</option>
-              <option value="Pastor's Wife">Pastor's Wife</option>
-              <option value="Deacon / Deaconess">Deacon / Deaconess</option>
-              <option value="Elder">Elder</option>
-              <option value="Usher">Usher</option>
               <option value="Youth">Youth</option>
               <option value="Choir">Choir</option>
               <option value="Children">Children</option>
@@ -228,359 +470,222 @@
           </div>
         </div>
 
-        <div>
-          <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Phone Number</label>
-          <input type="tel" id="regPhone" placeholder="024XXXXXXX" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/10">
-        </div>
-
-        <div>
-          <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Residential Address</label>
-          <input type="text" id="regAddress" placeholder="e.g. Community 4, Tema" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/10">
-        </div>
-
-        <div class="flex gap-3 mt-2">
-          <button type="button" onclick="closeModal()" class="flex-1 py-3 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition cursor-pointer">Cancel</button>
-          <button type="submit" id="submitBtn" class="flex-1 py-3 rounded-xl bg-blue-600 text-white font-bold text-sm hover:bg-blue-700 transition cursor-pointer">Save & Check In</button>
-        </div>
+        <button type="submit" class="submit-btn" id="submitBtn">
+          ✓ Save &amp; Check In Now
+        </button>
       </form>
     </div>
   </div>
 
   <script>
-    window.addEventListener('pageshow', function (event) {
-      if (event.persisted) {
-        window.location.reload();
-      }
-    });
+    let activeServiceId = null;
+    let allMembers = [];
+    let currentFilter = 'all';
+    let searchTimeout = null;
 
-    function performLogout() {
-      document.cookie = "cfcc_auth_session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 UTC; max-age=0;";
-      document.cookie = "cfcc_auth_session=; path=/; domain=" + window.location.hostname + "; expires=Thu, 01 Jan 1970 00:00:00 UTC; max-age=0;";
-      document.cookie = "session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 UTC; max-age=0;";
-      document.cookie = "session=; path=/; domain=" + window.location.hostname + "; expires=Thu, 01 Jan 1970 00:00:00 UTC; max-age=0;";
-
-      sessionStorage.clear();
-      localStorage.clear();
-
-      window.location.replace('/logout');
-    }
-
-    let currentServiceId = null;
-    let searchDebounceTimer = null;
-    let allRosterData = [];
-    let currentDirectoryTab = 'checked_in';
-
-    function toggleSidebar() {
-      const sidebar = document.getElementById('sidebar');
-      const backdrop = document.getElementById('sidebarBackdrop');
-      sidebar.classList.toggle('-translate-x-full');
-      backdrop.classList.toggle('hidden');
-    }
-
-    function openModal() {
-      const modal = document.getElementById('registerModal');
-      if (modal) modal.classList.remove('hidden');
-    }
-
-    function closeModal() {
-      const modal = document.getElementById('registerModal');
-      if (modal) modal.classList.add('hidden');
-    }
-
-    function openDirectoryModal() {
-      const modal = document.getElementById('directoryModal');
-      if (modal) {
-        modal.classList.remove('hidden');
-        loadRoster();
-      }
-    }
-
-    function closeDirectoryModal() {
-      const modal = document.getElementById('directoryModal');
-      if (modal) modal.classList.add('hidden');
-    }
-
-    async function loadActiveService() {
-      const selector = document.getElementById('serviceSelector');
-      if (!selector) return;
-
+    async function initStation() {
       try {
-        const res = await fetch('/api/services');
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const services = await res.json();
-
-        if (services && services.length > 0) {
-          selector.innerHTML = services.map(s => 
-            `<option value="${s.id}">${s.service_name}</option>`
-          ).join('');
-
-          currentServiceId = services[0].id;
-          selector.value = currentServiceId;
-          loadStats();
-          return;
-        }
-      } catch (err) {
-        console.warn("Primary /api/services failed, trying fallback...", err);
-      }
-
-      try {
-        const fallbackRes = await fetch('/api/service/active');
-        const fallbackData = await fallbackRes.json();
-        currentServiceId = fallbackData.id;
-        selector.innerHTML = `<option value="${fallbackData.id}">${fallbackData.service_name || 'Sunday Celebration Service'}</option>`;
-        loadStats();
-      } catch (e) {
-        console.error("Critical service load error:", e);
-        selector.innerHTML = '<option value="">Offline - Refresh page</option>';
-      }
-    }
-
-    function onServiceChange(serviceId) {
-      if (!serviceId) return;
-      currentServiceId = parseInt(serviceId);
-      loadStats();
-      if (searchInput.value.trim()) {
-        searchMembers(searchInput.value.trim());
-      }
-      if (!document.getElementById('directoryModal').classList.contains('hidden')) {
-        loadRoster();
-      }
-    }
-
-    async function promptCreateService() {
-      const now = new Date();
-      const defaultTitle = `Sunday Celebration - ${now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
-      const title = prompt("Enter new service name or date:", defaultTitle);
-      if (!title || !title.trim()) return;
-
-      try {
-        const res = await fetch('/api/services/create', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ service_name: title.trim() })
-        });
-
-        if (res.ok) {
-          const data = await res.json();
-          await loadActiveService();
-          const selector = document.getElementById('serviceSelector');
-          selector.value = data.id;
-          onServiceChange(data.id);
-        } else {
-          alert("Failed to create new service. Please try again.");
-        }
-      } catch (err) {
-        console.error("Creation error:", err);
-        alert("Network error while creating service.");
-      }
-    }
-
-    async function loadStats() {
-      if (!currentServiceId) return;
-      try {
-        const res = await fetch(`/api/attendance/stats?service_id=${currentServiceId}`);
-        const data = await res.json();
-        document.getElementById('counter').textContent = data.total_checked_in || 0;
-      } catch (err) {
-        console.error("Stats error:", err);
-      }
-    }
-
-    async function loadRoster() {
-      if (!currentServiceId) return;
-      const container = document.getElementById('directoryListContainer');
-      container.innerHTML = '<div class="text-center py-8 text-xs text-slate-400">Loading directory records...</div>';
-
-      try {
-        const res = await fetch(`/api/members/roster?service_id=${currentServiceId}`);
-        allRosterData = await res.json();
+        const srvRes = await fetch('/api/service/active');
+        if (!srvRes.ok) throw new Error("Could not fetch active service");
+        const service = await srvRes.json();
         
-        const checkedCount = allRosterData.filter(m => m.is_checked_in).length;
-        document.getElementById('checkedInTabCount').textContent = checkedCount;
-        document.getElementById('allMembersTabCount').textContent = allRosterData.length;
-        renderDirectory();
+        activeServiceId = service.id;
+        document.getElementById('serviceNameLabel').textContent = service.service_name || "Active Service";
+
+        await Promise.all([
+          loadRoster(),
+          updateHeadcount()
+        ]);
       } catch (err) {
-        container.innerHTML = '<div class="text-center py-8 text-xs text-rose-500">Failed to load roster records.</div>';
+        console.error(err);
+        document.getElementById('serviceNameLabel').textContent = "Offline / Connection Error";
       }
     }
 
-    function switchDirectoryTab(tab) {
-      currentDirectoryTab = tab;
-      const tabChecked = document.getElementById('tabCheckedIn');
-      const tabAll = document.getElementById('tabAllMembers');
-
-      if (tab === 'checked_in') {
-        tabChecked.className = "flex-1 py-2 text-xs font-bold rounded-lg bg-white shadow-xs text-blue-600 transition cursor-pointer";
-        tabAll.className = "flex-1 py-2 text-xs font-bold rounded-lg text-slate-600 transition cursor-pointer";
-      } else {
-        tabAll.className = "flex-1 py-2 text-xs font-bold rounded-lg bg-white shadow-xs text-blue-600 transition cursor-pointer";
-        tabChecked.className = "flex-1 py-2 text-xs font-bold rounded-lg text-slate-600 transition cursor-pointer";
+    // Fetch complete roster
+    async function loadRoster() {
+      try {
+        const res = await fetch(`/api/members/roster?service_id=${activeServiceId}`);
+        if (!res.ok) return;
+        allMembers = await res.json();
+        renderRoster();
+      } catch (e) {
+        console.error("Failed to load roster:", e);
       }
-      renderDirectory();
     }
 
-    function filterDirectoryList() {
-      renderDirectory();
+    // Fetch live check-in headcount
+    async function updateHeadcount() {
+      try {
+        const res = await fetch(`/api/attendance/stats?service_id=${activeServiceId}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        document.getElementById('liveHeadcount').textContent = `${data.total_checked_in} Present`;
+      } catch (e) {
+        console.error("Failed to update headcount:", e);
+      }
     }
 
-    function renderDirectory() {
-      const query = (document.getElementById('directorySearch').value || '').toLowerCase().trim();
-      const container = document.getElementById('directoryListContainer');
+    // Filter & Search Engine
+    function renderRoster() {
+      const query = document.getElementById('searchInput').value.trim().toLowerCase();
+      const container = document.getElementById('rosterList');
 
-      let list = allRosterData;
-      if (currentDirectoryTab === 'checked_in') {
-        list = list.filter(m => m.is_checked_in);
-      }
+      let filtered = allMembers.filter(m => {
+        // Query match
+        const fullName = `${m.first_name} ${m.last_name}`.toLowerCase();
+        const phone = (m.phone || '').toLowerCase();
+        const matchesQuery = !query || fullName.includes(query) || phone.includes(query);
 
-      if (query) {
-        list = list.filter(m => 
-          `${m.first_name} ${m.last_name}`.toLowerCase().includes(query) ||
-          (m.phone && m.phone.includes(query)) ||
-          (m.category && m.category.toLowerCase().includes(query))
-        );
-      }
+        if (!matchesQuery) return false;
 
-      if (list.length === 0) {
-        container.innerHTML = `<div class="text-center py-8 text-xs text-slate-400">No matching records found.</div>`;
-        return;
-      }
+        // Chip filter match
+        if (currentFilter === 'all') return true;
+        if (currentFilter === 'checked_in') return m.is_checked_in;
+        if (currentFilter === 'remaining') return !m.is_checked_in;
+        return m.category === currentFilter;
+      });
 
-      container.innerHTML = list.map(m => `
-        <div class="p-3 bg-slate-50 border border-slate-200 rounded-2xl flex items-center justify-between gap-3 shadow-2xs">
-          <div>
-            <div class="flex items-center gap-2">
-              <p class="text-sm font-bold text-slate-900">${m.first_name} ${m.last_name}</p>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${m.person_type === 'Visitor' ? 'bg-amber-100 text-amber-800' : 'bg-slate-200 text-slate-700'}">
-                ${m.person_type || 'Member'}
-              </span>
-            </div>
-            <p class="text-xs text-slate-500 mt-0.5">
-              ${m.phone || 'No phone'} • <span class="text-blue-600 font-medium">${m.category || 'General'}</span>
-              ${m.residential_address ? ` • <span class="text-slate-400">${m.residential_address}</span>` : ''}
-            </p>
-          </div>
-          <span class="text-xs font-bold px-2.5 py-1 rounded-xl ${m.is_checked_in ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-500'}">
-            ${m.is_checked_in ? '✓ Present' : 'Absent'}
-          </span>
-        </div>
-      `).join('');
-    }
-
-    const searchInput = document.getElementById('searchInput');
-    const clearBtn = document.getElementById('clearBtn');
-    const resultsList = document.getElementById('resultsList');
-
-    searchInput.addEventListener('input', (e) => {
-      const q = e.target.value.trim();
-      clearBtn.classList.toggle('hidden', q.length === 0);
-
-      clearTimeout(searchDebounceTimer);
-      if (q.length === 0) {
-        resultsList.innerHTML = `
-          <div class="text-center py-10 bg-white border border-dashed border-slate-200 rounded-2xl">
-            <p class="text-sm font-medium text-slate-400">Search for a member above to check in or uncheck</p>
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div style="text-align: center; color: var(--text-muted); padding: 3rem 1rem;">
+            No records match this search.
           </div>
         `;
         return;
       }
 
-      searchDebounceTimer = setTimeout(() => searchMembers(q), 250);
-    });
+      container.innerHTML = '';
+      filtered.forEach(m => {
+        const card = document.createElement('div');
+        card.className = `member-card ${m.is_checked_in ? 'checked-in' : ''}`;
+        card.id = `member-card-${m.id}`;
 
-    function clearSearch() {
-      searchInput.value = '';
-      clearBtn.classList.add('hidden');
-      searchInput.focus();
-      resultsList.innerHTML = `
-        <div class="text-center py-10 bg-white border border-dashed border-slate-200 rounded-2xl">
-          <p class="text-sm font-medium text-slate-400">Search for a member above to check in or uncheck</p>
-        </div>
-      `;
-    }
+        const isVisitor = (m.person_type || '').toLowerCase().includes('visitor');
 
-    async function searchMembers(query) {
-      if (!currentServiceId) return;
-      try {
-        const res = await fetch(`/api/members/search?q=${encodeURIComponent(query)}&service_id=${currentServiceId}`);
-        const members = await res.json();
-
-        if (members.length === 0) {
-          resultsList.innerHTML = `
-            <div class="text-center py-8 bg-white border border-slate-200 rounded-2xl">
-              <p class="text-sm font-medium text-slate-500">No one found matching "${query}"</p>
-              <button onclick="openModal()" class="mt-2 text-xs font-bold text-blue-600 hover:underline cursor-pointer">+ Register Person</button>
+        card.innerHTML = `
+          <div class="member-info">
+            <div class="member-name">
+              ${m.first_name} ${m.last_name}
+              ${isVisitor ? '<span class="tag-visitor">Visitor</span>' : ''}
             </div>
-          `;
-          return;
-        }
-
-        resultsList.innerHTML = members.map(m => `
-          <div class="bg-white border border-slate-200 p-4 rounded-2xl flex items-center justify-between gap-3 shadow-xs">
-            <div>
-              <div class="flex items-center gap-2">
-                <p class="font-bold text-slate-900">${m.first_name} ${m.last_name}</p>
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${m.person_type === 'Visitor' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'}">
-                  ${m.person_type || 'Member'}
-                </span>
-              </div>
-              <p class="text-xs text-slate-500 mt-0.5">${m.phone || 'No phone'} • <span class="text-blue-600 font-medium">${m.category || 'General'}</span></p>
+            <div class="member-sub">
+              <span>${m.category || 'General'}</span>
+              ${m.residential_address ? `<span>• ${m.residential_address}</span>` : ''}
+              ${m.phone ? `<span>• ${m.phone}</span>` : ''}
             </div>
-
-            <button 
-              onclick="toggleAttendance(${m.id})" 
-              class="px-3.5 py-2 rounded-xl text-xs font-bold transition shadow-xs flex items-center gap-1.5 cursor-pointer ${
-                m.is_checked_in 
-                  ? 'bg-emerald-50 hover:bg-rose-50 text-emerald-700 hover:text-rose-600 border border-emerald-200 hover:border-rose-200 group' 
-                  : 'bg-blue-600 hover:bg-blue-700 text-white'
-              }">
-              ${m.is_checked_in 
-                ? `<span class="group-hover:hidden">✓ Present</span><span class="hidden group-hover:inline">✕ Uncheck</span>` 
-                : `Check In`
-              }
-            </button>
           </div>
-        `).join('');
-      } catch (err) {
-        console.error("Search error:", err);
-      }
+          <button 
+            class="check-btn ${m.is_checked_in ? 'checked' : ''}" 
+            onclick="toggleCheckIn(${m.id})"
+            id="btn-check-${m.id}"
+          >
+            ${m.is_checked_in ? '✓ Present' : 'Check In'}
+          </button>
+        `;
+        container.appendChild(card);
+      });
     }
 
-    async function toggleAttendance(memberId) {
-      if (!currentServiceId) return;
+    // Toggle Attendance Action
+    async function toggleCheckIn(memberId) {
+      const btn = document.getElementById(`btn-check-${memberId}`);
+      const card = document.getElementById(`member-card-${memberId}`);
+
+      // Optimistic UI update for immediate response
+      const targetMember = allMembers.find(m => m.id === memberId);
+      if (!targetMember) return;
+
+      const previousState = targetMember.is_checked_in;
+      targetMember.is_checked_in = !previousState;
+
+      if (targetMember.is_checked_in) {
+        btn.classList.add('checked');
+        btn.textContent = '✓ Present';
+        card.classList.add('checked-in');
+      } else {
+        btn.classList.remove('checked');
+        btn.textContent = 'Check In';
+        card.classList.remove('checked-in');
+      }
+
       try {
         const res = await fetch('/api/attendance/toggle', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ service_id: currentServiceId, member_id: memberId })
+          body: JSON.stringify({
+            service_id: activeServiceId,
+            member_id: memberId
+          })
         });
-        if (res.ok) {
-          searchMembers(searchInput.value.trim());
-          loadStats();
-        }
+
+        if (!res.ok) throw new Error("Toggle request failed");
+        const data = await res.json();
+        
+        targetMember.is_checked_in = data.is_checked_in;
+        updateHeadcount();
       } catch (err) {
-        console.error("Toggle error:", err);
+        console.error("Rollback attendance change:", err);
+        // Rollback state if server fails
+        targetMember.is_checked_in = previousState;
+        renderRoster();
       }
     }
 
-    async function submitRegistration(event) {
-      event.preventDefault();
-      if (!currentServiceId) {
-        alert("Active service not loaded yet. Please wait a moment.");
-        return;
-      }
+    // Debounced search
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      const clearBtn = document.getElementById('clearBtn');
+      clearBtn.style.display = e.target.value.length > 0 ? 'flex' : 'none';
+      
+      clearTimeout(searchTimeout);
+      searchTimeout = setTimeout(renderRoster, 120);
+    });
 
+    function clearSearch() {
+      const input = document.getElementById('searchInput');
+      input.value = '';
+      document.getElementById('clearBtn').style.display = 'none';
+      input.focus();
+      renderRoster();
+    }
+
+    function setFilter(filterType, element) {
+      currentFilter = filterType;
+      document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      element.classList.add('active');
+      renderRoster();
+    }
+
+    // Drawer Controls
+    function openVisitorModal() {
+      document.getElementById('visitorDrawer').style.display = 'flex';
+      document.getElementById('regFirst').focus();
+    }
+
+    function closeVisitorModal() {
+      document.getElementById('visitorDrawer').style.display = 'none';
+      document.getElementById('quickRegisterForm').reset();
+    }
+
+    function closeOnOutside(e) {
+      if (e.target.id === 'visitorDrawer') closeVisitorModal();
+    }
+
+    // Quick Registration Form Submission
+    async function handleQuickRegister(e) {
+      e.preventDefault();
       const submitBtn = document.getElementById('submitBtn');
       submitBtn.disabled = true;
       submitBtn.textContent = 'Saving...';
 
       const payload = {
-        first_name: document.getElementById('regFirstName').value.trim(),
-        last_name: document.getElementById('regLastName').value.trim(),
+        first_name: document.getElementById('regFirst').value.trim(),
+        last_name: document.getElementById('regLast').value.trim(),
         phone: document.getElementById('regPhone').value.trim() || null,
         residential_address: document.getElementById('regAddress').value.trim() || null,
         person_type: document.getElementById('regPersonType').value,
         category: document.getElementById('regCategory').value,
-        service_id: currentServiceId
+        service_id: activeServiceId
       };
 
       try {
@@ -590,37 +695,35 @@
           body: JSON.stringify(payload)
         });
 
-        const data = await res.json();
+        if (!res.ok) throw new Error("Registration failed");
+        const newMemberData = await res.json();
 
-        if (res.ok) {
-          closeModal();
-          document.getElementById('regFirstName').value = '';
-          document.getElementById('regLastName').value = '';
-          document.getElementById('regPhone').value = '';
-          document.getElementById('regAddress').value = '';
-          document.getElementById('regPersonType').value = 'Visitor';
-          document.getElementById('regCategory').value = 'General';
-          
-          loadStats();
-          if (searchInput.value.trim()) {
-            searchMembers(searchInput.value.trim());
-          }
-          alert(data.message || "Attendance recorded successfully!");
-        } else {
-          alert(data.detail || "Registration failed. Please verify the details and try again.");
-        }
+        // Inject new member into local array
+        allMembers.unshift({
+          id: newMemberData.member_id,
+          first_name: newMemberData.first_name || payload.first_name,
+          last_name: newMemberData.last_name || payload.last_name,
+          phone: payload.phone,
+          residential_address: payload.residential_address,
+          person_type: newMemberData.person_type || payload.person_type,
+          category: newMemberData.category || payload.category,
+          is_checked_in: true
+        });
+
+        closeVisitorModal();
+        clearSearch();
+        updateHeadcount();
+        renderRoster();
       } catch (err) {
-        console.error("Registration error:", err);
-        alert("Network error while submitting.");
+        alert("Could not register visitor. Please check your connection.");
+        console.error(err);
       } finally {
         submitBtn.disabled = false;
-        submitBtn.textContent = 'Save & Check In';
+        submitBtn.textContent = '✓ Save & Check In Now';
       }
     }
 
-    document.addEventListener('DOMContentLoaded', () => {
-      loadActiveService();
-    });
+    document.addEventListener('DOMContentLoaded', initStation);
   </script>
 </body>
 </html>
