@@ -3,480 +3,515 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Pastoral Care & Leadership Dashboard</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
+  <meta http-equiv="Pragma" content="no-cache">
+  <title>Pastoral Leadership Dashboard | CFCC</title>
+  
   <style>
-    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    :root {
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --success: #16a34a;
+      --success-bg: #dcfce7;
+      --warning: #d97706;
+      --warning-bg: #fef3c7;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+      --radius: 12px;
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.05);
+      --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.07);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text-main);
+      padding: 1.5rem 1rem 3rem 1rem;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    /* Top Navigation */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 2rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .badge-live {
+      background: var(--success-bg);
+      color: var(--success);
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.25rem 0.6rem;
+      border-radius: 9999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .badge-live::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      background: var(--success);
+      border-radius: 50%;
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .btn {
+      font-size: 0.875rem;
+      font-weight: 600;
+      padding: 0.55rem 1rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-main);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      text-decoration: none;
+      transition: background 0.15s ease;
+    }
+
+    .btn:hover {
+      background: #f1f5f9;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    /* Metric Cards Grid */
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .metric-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .metric-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    .metric-value {
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--text-main);
+      display: flex;
+      align-items: baseline;
+      gap: 0.5rem;
+    }
+
+    .metric-sub {
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    /* Department Section */
+    .section-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      margin-bottom: 2rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+
+    .section-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .dept-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+    }
+
+    .dept-pill {
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+      border-radius: 9999px;
+      padding: 0.35rem 0.85rem;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--text-main);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .dept-count {
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.1rem 0.45rem;
+      border-radius: 9999px;
+    }
+
+    /* Visitor Retention Table */
+    .table-container {
+      overflow-x: auto;
+      margin-top: 0.5rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    th {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      font-weight: 600;
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 0.9rem 1rem;
+      font-size: 0.9rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .visitor-name {
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .visitor-meta {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    select.status-select {
+      font-size: 0.85rem;
+      font-weight: 600;
+      border-radius: 6px;
+      padding: 0.35rem 0.6rem;
+      border: 1px solid var(--border);
+      background: #fff;
+      cursor: pointer;
+    }
+
+    .status-select.pending { background-color: var(--warning-bg); color: var(--warning); border-color: var(--warning); }
+    .status-select.called { background-color: #e0f2fe; color: #0284c7; border-color: #0284c7; }
+    .status-select.visit { background-color: #f3e8ff; color: #7e22ce; border-color: #7e22ce; }
+    .status-select.integrated { background-color: var(--success-bg); color: var(--success); border-color: var(--success); }
+
+    .call-btn {
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.85rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      background: #eff6ff;
+      padding: 0.3rem 0.6rem;
+      border-radius: 6px;
+    }
+
+    .call-btn:hover {
+      background: #dbeafe;
+    }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex">
+<body>
 
-  <!-- Mobile Sidebar Overlay -->
-  <div id="sidebarBackdrop" onclick="toggleSidebar()" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-40 hidden md:hidden"></div>
-
-  <!-- Left Vertical Sidebar -->
-  <aside id="sidebar" class="fixed md:static inset-y-0 left-0 z-50 w-64 bg-white border-r border-slate-200 flex flex-col justify-between p-4 -translate-x-full md:translate-x-0 transition-transform duration-200 ease-in-out shrink-0">
-    <div class="flex flex-col gap-6">
-      <div class="flex items-center gap-3 px-2 py-1">
-        <a href="/admin">
-          <img src="/logo.png" alt="CFCC Logo" class="h-10 w-auto object-contain" onerror="this.style.display='none'" />
-        </a>
+  <!-- Top Navigation Header -->
+  <header>
+    <div>
+      <div class="brand-title">
+        <span>CFCC Koforidua</span>
+        <span class="badge-live" id="activeServiceLabel">Loading...</span>
       </div>
-
-      <nav class="flex flex-col gap-1 text-sm font-medium text-slate-600">
-        <a href="/admin" class="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-blue-50 text-blue-600 font-semibold shadow-xs">
-          <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
-          </svg>
-          <span>Dashboard</span>
-        </a>
-
-        <a href="/" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 hover:text-slate-900 transition">
-          <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
-          </svg>
-          <span>Usher Check-In</span>
-        </a>
-
-        <a href="#directory" onclick="focusDirectory(event)" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 hover:text-slate-900 transition">
-          <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
-          </svg>
-          <span>Members Directory</span>
-        </a>
-      </nav>
+      <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.25rem;">
+        Pastoral Care &amp; Operational Analytics
+      </p>
     </div>
+    <div class="header-actions">
+      <button class="btn" onclick="exportAttendanceCSV()">📥 Export Attendance (.CSV)</button>
+      <a href="/logout" class="btn" style="color: var(--danger);">Logout</a>
+    </div>
+  </header>
 
-    <!-- Desktop Sidebar Logout Button -->
-    <div class="flex flex-col gap-1 pt-4 border-t border-slate-200 text-sm font-medium text-slate-600">
-      <button type="button" onclick="performLogout()" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-rose-600 hover:bg-rose-50 transition text-left cursor-pointer">
-        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
-        </svg>
-        <span>Log Out</span>
-      </button>
-      <div class="px-3 py-2 text-xs text-slate-400 font-medium">
-        CFCC Admin v1.0
+  <!-- Metric Tiles (Planning Center / Breeze layout) -->
+  <section class="metric-grid">
+    <div class="metric-card">
+      <div class="metric-label">Checked In Today</div>
+      <div class="metric-value">
+        <span id="metricChecked">--</span>
+        <span class="metric-sub" id="metricRate">(--%)</span>
       </div>
     </div>
-  </aside>
 
-  <!-- Right Main Workspace -->
-  <div class="flex-1 flex flex-col min-w-0">
-    <!-- Top Mobile Header Bar: Hamburger Left, Logo Right -->
-    <header class="md:hidden w-full bg-white border-b border-slate-200 px-4 h-16 flex items-center justify-between sticky top-0 z-30">
-      <button type="button" onclick="toggleSidebar()" class="p-2 text-slate-600 hover:bg-slate-100 rounded-lg">
-        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
-        </svg>
-      </button>
-      <a href="/admin" class="flex items-center">
-        <img src="/logo.png" alt="CFCC Logo" class="h-8 w-auto object-contain" onerror="this.style.display='none'" />
-      </a>
-    </header>
+    <div class="metric-card">
+      <div class="metric-label">Total Membership</div>
+      <div class="metric-value" id="metricTotal">--</div>
+    </div>
 
-    <main class="flex-1 max-w-4xl w-full mx-auto p-4 sm:p-8 flex flex-col gap-6">
+    <div class="metric-card">
+      <div class="metric-label">Visitors &amp; First-Timers</div>
+      <div class="metric-value" style="color: var(--warning);" id="metricVisitors">--</div>
+    </div>
+
+    <div class="metric-card">
+      <div class="metric-label">Absentees Today</div>
+      <div class="metric-value" style="color: var(--text-muted);" id="metricAbsentees">--</div>
+    </div>
+  </section>
+
+  <!-- Department & Category Breakdown -->
+  <section class="section-card">
+    <div class="section-header">
+      <div class="section-title">Attendance by Department / Wing</div>
+    </div>
+    <div class="dept-pills" id="deptContainer">
+      <span style="font-size: 0.85rem; color: var(--text-muted);">Loading department roll...</span>
+    </div>
+  </section>
+
+  <!-- Visitor Retention & Follow-Up Pipeline -->
+  <section class="section-card">
+    <div class="section-header">
       <div>
-        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Pastoral Dashboard</h1>
-        <p class="text-sm text-slate-500 mt-0.5">Live service attendance oversight, historical reporting, and member profile management.</p>
+        <div class="section-title">Visitor Retention &amp; Follow-Up</div>
+        <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.2rem;">
+          First-timers logged today who require pastoral contact.
+        </p>
       </div>
-
-      <!-- Service Selection, CSV Export & Delete Action -->
-      <div class="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 bg-white border border-slate-200 rounded-2xl shadow-xs">
-        <div class="flex-1 flex flex-col sm:flex-row sm:items-end gap-2.5">
-          <div class="flex-1">
-            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">View Service Session</label>
-            <select id="adminServiceSelector" onchange="switchAdminService(this.value)" class="w-full sm:w-80 text-sm font-bold text-slate-800 bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-blue-600 transition">
-              <option value="">Loading service list...</option>
-            </select>
-          </div>
-          <button type="button" onclick="promptDeleteServiceAdmin()" class="px-3.5 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-bold rounded-xl transition flex items-center justify-center gap-1.5 shrink-0 cursor-pointer">
-            <span>🗑️</span> Delete Session
-          </button>
-        </div>
-
-        <button onclick="exportAttendanceCSV()" class="self-stretch sm:self-end px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-bold rounded-xl shadow-sm shadow-emerald-500/20 transition flex items-center justify-center gap-2 cursor-pointer">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
-          </svg>
-          <span>Export Service (CSV)</span>
-        </button>
-      </div>
-
-      <!-- Stats Cards -->
-      <div class="grid grid-cols-2 gap-4">
-        <div class="bg-white border border-slate-200 p-5 rounded-2xl shadow-xs">
-          <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Checked In (Selected Service)</p>
-          <p id="statChecked" class="text-3xl font-black text-emerald-600 mt-1">-</p>
-        </div>
-        <div class="bg-white border border-slate-200 p-5 rounded-2xl shadow-xs">
-          <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Church Profiles</p>
-          <p id="statMembers" class="text-3xl font-black text-blue-600 mt-1">-</p>
-        </div>
-      </div>
-
-      <!-- Member Directory Section -->
-      <div id="directory" class="bg-white border border-slate-200 p-6 rounded-3xl shadow-xs flex flex-col gap-4">
-        <div>
-          <h2 class="text-base font-extrabold text-slate-900 tracking-tight">Member Directory & Profiles</h2>
-          <p class="text-xs text-slate-500 mt-0.5">Edit member contact information, address details, and church groupings.</p>
-        </div>
-
-        <div class="relative">
-          <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
-            🔍
-          </div>
-          <input
-            type="text"
-            id="adminSearch"
-            placeholder="Search by name, phone, or category..."
-            class="w-full py-3.5 pl-11 pr-4 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-600 focus:bg-white transition text-sm font-medium"
-          />
-        </div>
-
-        <div id="adminResults" class="flex flex-col gap-3 max-h-[32rem] overflow-y-auto pt-1">
-          <div class="text-center py-10 bg-slate-50 border border-dashed border-slate-200 rounded-2xl">
-            <p class="text-xs font-medium text-slate-400">Loading church directory...</p>
-          </div>
-        </div>
-      </div>
-    </main>
-  </div>
-
-  <!-- Edit Profile Modal -->
-  <div id="editModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50 hidden">
-    <div class="bg-white rounded-3xl p-6 sm:p-7 max-w-md w-full shadow-2xl flex flex-col gap-4 max-h-[90vh] overflow-y-auto">
-      <div class="flex justify-between items-center pb-2 border-b border-slate-100">
-        <div>
-          <h3 class="text-base font-bold text-slate-900">Edit Member Profile</h3>
-          <p class="text-xs text-slate-400">Update church profile and contact information</p>
-        </div>
-        <button type="button" onclick="closeEditModal()" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
-      </div>
-
-      <form onsubmit="submitMemberUpdate(event)" class="flex flex-col gap-3 text-xs font-bold text-slate-600">
-        <input type="hidden" id="editMemberId" />
-        <div class="grid grid-cols-2 gap-2">
-          <div>
-            <label class="block mb-1">First Name *</label>
-            <input type="text" id="editFirstName" required class="w-full p-2.5 rounded-xl border border-slate-300 text-xs font-medium focus:outline-none focus:border-blue-600" />
-          </div>
-          <div>
-            <label class="block mb-1">Last Name *</label>
-            <input type="text" id="editLastName" required class="w-full p-2.5 rounded-xl border border-slate-300 text-xs font-medium focus:outline-none focus:border-blue-600" />
-          </div>
-        </div>
-
-        <div>
-          <label class="block mb-1">Phone Number</label>
-          <input type="tel" id="editPhone" placeholder="024XXXXXXX" class="w-full p-2.5 rounded-xl border border-slate-300 text-xs font-medium focus:outline-none focus:border-blue-600" />
-        </div>
-
-        <div>
-          <label class="block mb-1">Residential Address</label>
-          <input type="text" id="editAddress" placeholder="e.g. Community 4, Tema" class="w-full p-2.5 rounded-xl border border-slate-300 text-xs font-medium focus:outline-none focus:border-blue-600" />
-        </div>
-
-        <div class="grid grid-cols-2 gap-2">
-          <div>
-            <label class="block mb-1">Person Type</label>
-            <select id="editPersonType" class="w-full p-2.5 rounded-xl border border-slate-300 text-xs font-medium bg-white focus:outline-none focus:border-blue-600">
-              <option value="Member">Member</option>
-              <option value="Visitor">Visitor</option>
-            </select>
-          </div>
-          <div>
-            <label class="block mb-1">Category / Group</label>
-            <select id="editCategory" class="w-full p-2.5 rounded-xl border border-slate-300 text-xs font-medium bg-white focus:outline-none focus:border-blue-600">
-              <option value="General">General</option>
-              <option value="Pastor">Pastor</option>
-              <option value="Pastor's Wife">Pastor's Wife</option>
-              <option value="Deacon / Deaconess">Deacon / Deaconess</option>
-              <option value="Elder">Elder</option>
-              <option value="Usher">Usher</option>
-              <option value="Youth">Youth</option>
-              <option value="Choir">Choir</option>
-              <option value="Children">Children</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="flex gap-2 mt-3">
-          <button type="button" onclick="closeEditModal()" class="flex-1 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50 transition">Cancel</button>
-          <button type="submit" id="editSubmitBtn" class="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold transition">Save Changes</button>
-        </div>
-      </form>
     </div>
-  </div>
+
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr>
+            <th>Visitor Name</th>
+            <th>Residential Area</th>
+            <th>Contact Action</th>
+            <th>Follow-Up Stage</th>
+          </tr>
+        </thead>
+        <tbody id="visitorTableBody">
+          <tr>
+            <td colspan="4" style="text-align: center; color: var(--text-muted); padding: 1.5rem;">
+              Loading visitors...
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
 
   <script>
-    window.addEventListener('pageshow', function (event) {
-      if (event.persisted) {
-        window.location.reload();
-      }
-    });
+    let activeServiceId = null;
 
-    function performLogout() {
-      document.cookie = "cfcc_auth_session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 UTC; max-age=0;";
-      document.cookie = "cfcc_auth_session=; path=/; domain=" + window.location.hostname + "; expires=Thu, 01 Jan 1970 00:00:00 UTC; max-age=0;";
-      document.cookie = "session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 UTC; max-age=0;";
-      document.cookie = "session=; path=/; domain=" + window.location.hostname + "; expires=Thu, 01 Jan 1970 00:00:00 UTC; max-age=0;";
-      
-      sessionStorage.clear();
-      localStorage.clear();
-
-      window.location.replace('/logout');
-    }
-
-    function toggleSidebar() {
-      const sidebar = document.getElementById("sidebar");
-      const backdrop = document.getElementById("sidebarBackdrop");
-      if (!sidebar || !backdrop) return;
-      sidebar.classList.toggle("-translate-x-full");
-      backdrop.classList.toggle("hidden");
-    }
-
-    let selectedServiceId = null;
-    let loadedMembersCache = [];
-
-    async function loadServices() {
+    // Fetch active session and populate metrics on page load
+    async function initDashboard() {
       try {
-        const res = await fetch('/api/services');
-        const services = await res.json();
-        const selector = document.getElementById('adminServiceSelector');
+        const srvRes = await fetch('/api/service/active');
+        if (!srvRes.ok) throw new Error("Authentication failed or service unreachable");
+        
+        const service = await srvRes.json();
+        activeServiceId = service.id;
+        document.getElementById('activeServiceLabel').textContent = service.service_name || "Active Service";
 
-        if (!services || services.length === 0) {
-          selector.innerHTML = '<option value="">No services registered</option>';
+        await Promise.all([
+          loadDashboardStats(activeServiceId),
+          loadVisitorPipeline(activeServiceId)
+        ]);
+      } catch (err) {
+        console.error(err);
+        document.getElementById('activeServiceLabel').textContent = "Offline / Disconnected";
+      }
+    }
+
+    // Load High-Level Analytics
+    async function loadDashboardStats(serviceId) {
+      try {
+        const res = await fetch(`/api/admin/dashboard-stats?service_id=${serviceId}`);
+        if (!res.ok) return;
+        const data = await res.json();
+
+        document.getElementById('metricChecked').textContent = data.total_checked_in;
+        document.getElementById('metricTotal').textContent = data.total_members;
+        document.getElementById('metricRate').textContent = `(${data.attendance_rate}%)`;
+        document.getElementById('metricVisitors').textContent = data.visitors_today;
+        document.getElementById('metricAbsentees').textContent = data.absentees_today;
+
+        // Render Department Badges
+        const deptContainer = document.getElementById('deptContainer');
+        deptContainer.innerHTML = '';
+
+        const entries = Object.entries(data.category_breakdown);
+        if (entries.length === 0) {
+          deptContainer.innerHTML = '<span style="font-size: 0.85rem; color: var(--text-muted);">No attendees checked in yet.</span>';
           return;
         }
 
-        selector.innerHTML = services.map(s => 
-          `<option value="${s.id}">${s.service_name}</option>`
-        ).join('');
-
-        selectedServiceId = services[0].id;
-        selector.value = selectedServiceId;
-        loadAdminStats(selectedServiceId);
-        searchMembers("");
-      } catch (err) {
-        console.error("Failed to load services list", err);
-      }
-    }
-
-    function switchAdminService(serviceId) {
-      if (!serviceId) return;
-      selectedServiceId = parseInt(serviceId);
-      loadAdminStats(selectedServiceId);
-      searchMembers(document.getElementById("adminSearch").value.trim());
-    }
-
-    async function promptDeleteServiceAdmin() {
-      if (!selectedServiceId) {
-        alert("Please select a service first.");
-        return;
-      }
-
-      const selector = document.getElementById('adminServiceSelector');
-      const serviceName = selector.options[selector.selectedIndex]?.text || "this service";
-
-      const confirmed = confirm(`Are you sure you want to delete "${serviceName}"?\n\nAll attendance records associated with this session will be permanently erased.`);
-      if (!confirmed) return;
-
-      try {
-        const res = await fetch(`/api/services/${selectedServiceId}`, {
-          method: 'DELETE'
+        entries.forEach(([dept, count]) => {
+          const pill = document.createElement('div');
+          pill.className = 'dept-pill';
+          pill.innerHTML = `<span>${dept}</span><span class="dept-count">${count}</span>`;
+          deptContainer.appendChild(pill);
         });
-
-        const data = await res.json();
-        if (res.ok) {
-          alert(data.message || "Service deleted successfully.");
-          await loadServices();
-        } else {
-          alert(data.detail || "Failed to delete service session.");
-        }
-      } catch (err) {
-        console.error("Delete service error:", err);
-        alert("Network error while deleting service.");
+      } catch (e) {
+        console.error("Failed to load metrics:", e);
       }
     }
 
-    async function loadAdminStats(serviceId) {
-      if (!serviceId) return;
+    // Load Visitor Assimilation Records
+    async function loadVisitorPipeline(serviceId) {
+      const tbody = document.getElementById('visitorTableBody');
       try {
-        const res = await fetch(`/api/admin/stats?service_id=${serviceId}`);
-        if (!res.ok) throw new Error("Could not fetch stats");
-        const data = await res.json();
+        const res = await fetch(`/api/admin/visitors?service_id=${serviceId}`);
+        if (!res.ok) return;
+        const visitors = await res.json();
 
-        document.getElementById("statChecked").textContent = data.total_checked_in;
-        document.getElementById("statMembers").textContent = data.total_members;
-      } catch (err) {
-        console.error("Failed to load admin stats", err);
-      }
-    }
-
-    function exportAttendanceCSV() {
-      if (!selectedServiceId) {
-        alert("Please select a service before exporting.");
-        return;
-      }
-      window.location.href = `/api/admin/export/attendance?service_id=${selectedServiceId}`;
-    }
-
-    function focusDirectory(event) {
-      event.preventDefault();
-      const dirEl = document.getElementById("directory");
-      const inputEl = document.getElementById("adminSearch");
-      if (dirEl) {
-        dirEl.scrollIntoView({ behavior: 'smooth' });
-        if (inputEl) inputEl.focus();
-      }
-      searchMembers("");
-    }
-
-    const adminSearch = document.getElementById("adminSearch");
-    const adminResults = document.getElementById("adminResults");
-
-    let timer;
-    adminSearch.addEventListener("input", (e) => {
-      clearTimeout(timer);
-      const q = e.target.value.trim();
-      timer = setTimeout(() => searchMembers(q), 250);
-    });
-
-    async function searchMembers(query) {
-      try {
-        let members = [];
-        if (!query || query.trim().length === 0) {
-          if (!selectedServiceId) return;
-          const res = await fetch(`/api/members/roster?service_id=${selectedServiceId}`);
-          members = await res.json();
-        } else {
-          const res = await fetch(`/api/admin/members/search?q=${encodeURIComponent(query)}`);
-          members = await res.json();
-        }
-
-        loadedMembersCache = members;
-
-        if (!members || members.length === 0) {
-          adminResults.innerHTML = `
-            <div class="text-center py-8 bg-slate-50 rounded-2xl border border-slate-200">
-              <p class="text-xs text-slate-500 font-medium">No church profiles match that query.</p>
-            </div>`;
+        if (visitors.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="4" style="text-align: center; color: var(--text-muted); padding: 1.5rem;">No new visitors recorded for this service session.</td></tr>`;
           return;
         }
 
-        adminResults.innerHTML = members.map(m => `
-          <div class="bg-slate-50 border border-slate-200 p-4 rounded-2xl flex flex-col gap-2.5 shadow-xs">
-            <div class="flex justify-between items-start">
-              <div>
-                <h3 class="font-bold text-slate-900 text-base">${m.first_name} ${m.last_name}</h3>
-                <span class="inline-block mt-0.5 px-2.5 py-0.5 bg-blue-100 text-blue-700 text-[11px] font-bold rounded-lg">
-                  ${m.category || m.person_type || 'Member'}
-                </span>
-              </div>
-              <div class="flex items-center gap-2">
-                <span class="text-[11px] font-semibold text-slate-400 bg-white border border-slate-200 px-2 py-1 rounded-md">ID: #${m.id}</span>
-                <button type="button" onclick="openEditModal(${m.id})" class="px-2.5 py-1 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold rounded-md shadow-2xs transition">
-                  ✏️ Edit
-                </button>
-              </div>
-            </div>
+        tbody.innerHTML = '';
+        visitors.forEach(v => {
+          const row = document.createElement('tr');
+          const currentStatus = v.follow_up_status || 'Pending Call';
 
-            <div class="text-xs text-slate-600 flex flex-col gap-1.5 mt-1 bg-white p-3 rounded-xl border border-slate-100">
-              <p class="flex items-start gap-1.5">
-                <span class="text-sm">📍</span>
-                <span><strong>Address:</strong> ${m.residential_address || '<span class="text-slate-400 italic">No address on file</span>'}</span>
-              </p>
-              <p class="flex items-center gap-1.5">
-                <span class="text-sm">📞</span>
-                <span><strong>Phone:</strong> ${m.phone || '<span class="text-slate-400 italic">No contact number</span>'}</span>
-              </p>
-            </div>
-
-            <div class="flex gap-2 mt-1">
-              ${m.phone ? `
-                <a href="tel:${m.phone}" class="flex-1 text-center py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl text-xs font-bold transition">
-                  📞 Call
-                </a>
-                <a href="https://wa.me/${m.phone.replace(/\D/g,'')}" target="_blank" class="flex-1 text-center py-2.5 bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 rounded-xl text-xs font-bold transition">
-                  💬 WhatsApp
-                </a>
-              ` : `
-                <div class="w-full text-center py-2 bg-slate-100 text-slate-400 rounded-xl text-xs font-medium">
-                  No direct contact actions available
-                </div>
-              `}
-            </div>
-          </div>
-        `).join("");
-      } catch (err) {
-        console.error("Member directory search error:", err);
+          row.innerHTML = `
+            <td>
+              <div class="visitor-name">${v.first_name} ${v.last_name}</div>
+              <div class="visitor-meta">${v.category || 'General'}</div>
+            </td>
+            <td>${v.residential_address || 'Not specified'}</td>
+            <td>
+              ${v.phone ? `<a href="tel:${v.phone}" class="call-btn">📞 ${v.phone}</a>` : '<span style="color: var(--text-muted); font-size: 0.8rem;">No phone</span>'}
+            </td>
+            <td>
+              <select class="status-select ${getStatusClass(currentStatus)}" onchange="updateStatus(${v.id}, this)">
+                <option value="Pending Call" ${currentStatus === 'Pending Call' ? 'selected' : ''}>Pending Call</option>
+                <option value="Called" ${currentStatus === 'Called' ? 'selected' : ''}>Called</option>
+                <option value="Home Visit" ${currentStatus === 'Home Visit' ? 'selected' : ''}>Home Visit</option>
+                <option value="Integrated" ${currentStatus === 'Integrated' ? 'selected' : ''}>Integrated</option>
+              </select>
+            </td>
+          `;
+          tbody.appendChild(row);
+        });
+      } catch (e) {
+        console.error("Failed to load visitor pipeline:", e);
       }
     }
 
-    function openEditModal(memberId) {
-      const m = loadedMembersCache.find(item => item.id === memberId);
-      if (!m) return;
-
-      document.getElementById('editMemberId').value = m.id;
-      document.getElementById('editFirstName').value = m.first_name;
-      document.getElementById('editLastName').value = m.last_name;
-      document.getElementById('editPhone').value = m.phone || '';
-      document.getElementById('editAddress').value = m.residential_address || '';
-      document.getElementById('editPersonType').value = m.person_type || 'Member';
-      document.getElementById('editCategory').value = m.category || 'General';
-
-      document.getElementById('editModal').classList.remove('hidden');
+    // Styling helper for status dropdown
+    function getStatusClass(status) {
+      if (status === 'Called') return 'called';
+      if (status === 'Home Visit') return 'visit';
+      if (status === 'Integrated') return 'integrated';
+      return 'pending';
     }
 
-    function closeEditModal() {
-      document.getElementById('editModal').classList.add('hidden');
-    }
-
-    async function submitMemberUpdate(event) {
-      event.preventDefault();
-      const submitBtn = document.getElementById('editSubmitBtn');
-      submitBtn.disabled = true;
-      submitBtn.textContent = 'Saving...';
-
-      const payload = {
-        member_id: parseInt(document.getElementById('editMemberId').value),
-        first_name: document.getElementById('editFirstName').value.trim(),
-        last_name: document.getElementById('editLastName').value.trim(),
-        phone: document.getElementById('editPhone').value.trim() || null,
-        residential_address: document.getElementById('editAddress').value.trim() || null,
-        person_type: document.getElementById('editPersonType').value,
-        category: document.getElementById('editCategory').value
-      };
+    // Update Follow-Up Status on Change
+    async function updateStatus(memberId, selectElement) {
+      const newStatus = selectElement.value;
+      selectElement.className = `status-select ${getStatusClass(newStatus)}`;
 
       try {
-        const res = await fetch('/api/admin/members/update', {
+        await fetch('/api/admin/visitors/update-status', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
+          body: JSON.stringify({
+            member_id: memberId,
+            follow_up_status: newStatus
+          })
         });
-
-        if (res.ok) {
-          closeEditModal();
-          searchMembers(adminSearch.value.trim());
-        } else {
-          const err = await res.json();
-          alert(err.detail || "Failed to update member profile.");
-        }
-      } catch (e) {
-        alert("Network error updating profile.");
-      } finally {
-        submitBtn.disabled = false;
-        submitBtn.textContent = 'Save Changes';
+      } catch (err) {
+        console.error("Failed to update status:", err);
       }
     }
 
-    document.addEventListener("DOMContentLoaded", () => {
-      loadServices();
-    });
+    // Download CSV Attendance Sheet
+    function exportAttendanceCSV() {
+      if (!activeServiceId) return;
+      window.location.href = `/api/admin/export/attendance?service_id=${activeServiceId}`;
+    }
+
+    document.addEventListener('DOMContentLoaded', initDashboard);
   </script>
 </body>
 </html>

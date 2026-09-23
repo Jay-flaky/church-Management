@@ -4,7 +4,6 @@ sqlalchemy
 starlette
 itsdangerous
 python-multipart
-passlib
 bcrypt
 pymysql
 cryptography
